@@ -3,9 +3,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { useCatalog } from "./CatalogContext";
 import { ProductHeader } from "./ProductHeader";
 import { ProgramModeBar } from "./ProgramModeBar";
-import { overviewData } from "./overviewData";
+import { overviewData, requirementItemUnits } from "./overviewData";
+import { instructorLabel, meetingTime, overviewSchedule, overviewScheduleCoverage } from "./overviewSchedule";
+import { scheduleScope } from "./scheduleTerms";
 import { slotLabel, type PlanSlot } from "./academicProfile";
-import type { Course, RequirementItem } from "./types";
+import type { Course } from "./types";
 import { courseSubject } from "./courseSubject";
 import { plannerPlacements } from "./plannerData";
 import { ProgramRequirements } from "./ProgramRequirements";
@@ -95,10 +97,9 @@ function Tile({ className = "", order, children }: { className?: string; order: 
   return <section className={`bo-tile ${className}`} style={{ "--i": order } as CSSProperties}>{children}</section>;
 }
 
-const choiceUnits = (item: RequirementItem) => Number(item.description?.match(/(\d+)\s*(?:-\s*\d+\s*)?units?/i)?.[1] ?? 0);
 
 export default function Overview() {
-  const { catalog, allCourses, program, takenCourseIds, plans, semesterCount, termOrder, termToSlot, mode, retry } = useCatalog();
+  const { catalog, allCourses, program, takenCourseIds, plans, semesterCount, termOrder, termToSlot, schedules, scheduleOfferings, mode, retry } = useCatalog();
   const summary = useMemo(() => overviewData(catalog, takenCourseIds, plans), [catalog, takenCourseIds, plans]);
   const currentSlot: PlanSlot | null = termToSlot[catalog.currentTerm.id] ?? null;
   const [selection, setSelection] = useState<string | null>(null);
@@ -116,8 +117,19 @@ export default function Overview() {
     : plans[c.id] ? "planned" : "remaining";
 
   const courseItems: Item[] = courses.map(c => ({ id: c.id, code: c.code, title: c.title, units: c.units, slot: slotOf(c), status: statusOf(c), subject: subjectOf(c), course: c }));
-  const choiceItems: Item[] = catalog.requirementGroups.flatMap((g, gi) => g.items.filter(it => !it.courseId).map(it => ({ id: it.id, code: it.label ?? "Requirement choice", title: it.description ?? "Requirement choice", units: choiceUnits(it), slot: it.recommendedSemester ?? gi + 1, status: "remaining" as Status, subject: (/technical/i.test(it.label ?? "") ? "technical" : /university elective/i.test(it.label ?? "") ? "university" : "choice") as SubjectKey })));
+  const primaryRequirementGroups = catalog.requirementGroups.filter(group => !group.id?.startsWith("additional-"));
+  const choiceItems: Item[] = primaryRequirementGroups.flatMap((g, gi) => g.items.filter(it => it.type === "placeholder" && !it.courseId).map(it => ({ id: it.id, code: it.label ?? "Requirement choice", title: it.description ?? "Requirement choice", units: requirementItemUnits(it), slot: it.recommendedSemester ?? gi + 1, status: "remaining" as Status, subject: (/technical/i.test(it.label ?? "") ? "technical" : /university elective/i.test(it.label ?? "") ? "university" : "choice") as SubjectKey })));
   const items = [...courseItems, ...choiceItems];
+  const unitRequirementItems: Item[] = summary.unitRequirements.map((requirement, index) => {
+    const candidates = requirement.courseIds.map(id => courseItems.find(item => item.id === id)).filter((item): item is Item => Boolean(item));
+    const candidateSubjects = [...new Set(candidates.map(item => item.subject))];
+    const label = requirement.label ?? "Requirement choice";
+    const subject = (candidateSubjects.length === 1 ? candidateSubjects[0] : /technical/i.test(label) ? "technical" : /university elective/i.test(label) ? "university" : "choice") as SubjectKey;
+    const status: Status = requirement.courseIds.some(id => takenCourseIds.has(id)) ? "complete"
+      : requirement.courseIds.some(id => plans[id]?.status === "in-progress" || (plans[id] && currentSlot !== null && plans[id].semester === currentSlot)) ? "current"
+      : requirement.courseIds.some(id => plans[id]) ? "planned" : "remaining";
+    return { id: `unit-requirement-${index}`, code: label, title: label, units: requirement.units, slot: 0, status, subject };
+  });
   const placements = useMemo(() => plannerPlacements(allCourses, plans, takenCourseIds, termOrder), [allCourses, plans, takenCourseIds, termOrder]);
   const chartItems = placements.map(p => courseItems.find(i => i.id === p.course.id)!);
   const chartIn = (slot: PlanSlot) => chartItems.filter(i => i.slot === slot).sort((a, b) => Number(b.status === "complete") - Number(a.status === "complete"));
@@ -130,17 +142,20 @@ export default function Overview() {
   const unlocks = (id: string) => courses.filter(c => c.prerequisiteCourseIds.includes(id));
   const sum = (list: Item[]) => list.reduce((a, i) => a + i.units, 0);
 
-  // subject stats across every listed course and requirement choice
+  // Degree progress only counts recorded requirements, not unrelated courses a user happens to plan.
   const stats = Object.fromEntries(ORDER.map(k => {
-    const list = items.filter(i => i.subject === k);
+    const list = unitRequirementItems.filter(i => i.subject === k);
     return [k, { total: sum(list), done: sum(list.filter(i => i.status === "complete")) }];
   })) as Record<SubjectKey, { total: number; done: number }>;
   const allUnits = ORDER.reduce((a, k) => a + stats[k].total, 0);
-  const doneUnits = ORDER.reduce((a, k) => a + stats[k].done, 0);
-  const percent = allUnits ? Math.round(doneUnits / allUnits * 100) : 0;
+  const percent = summary.percent;
 
   const current = courseItems.filter(i => i.status === "current");
   const currentUnits = sum(current);
+  const currentScheduleScope = scheduleScope(program, catalog.catalogYear, catalog.currentTerm.id);
+  const currentSelectedSections = useMemo(() => [...new Set(schedules[currentScheduleScope] ?? [])], [schedules, currentScheduleScope]);
+  const currentSchedule = useMemo(() => overviewSchedule(currentSelectedSections, [...(scheduleOfferings[currentScheduleScope] ?? []), ...catalog.offerings]), [currentSelectedSections, currentScheduleScope, scheduleOfferings, catalog.offerings]);
+  const currentScheduleCoverage = useMemo(() => overviewScheduleCoverage(currentSelectedSections, currentSchedule), [currentSelectedSections, currentSchedule]);
   const nextUp = [...courseItems.filter(i => i.status === "planned").sort((a, b) => String(a.slot).localeCompare(String(b.slot), undefined, { numeric: true })),
     ...courseItems.filter(i => i.status === "remaining").sort((a, b) => (typeof a.slot === "number" ? a.slot : 99) - (typeof b.slot === "number" ? b.slot : 99)).slice(0, 3)].slice(0, 7);
 
@@ -221,12 +236,18 @@ export default function Overview() {
               <small>{opens.length ? `Opens ${opens.map(o => o.code).join(", ")}` : `${i.units} units`}<Icon name="arrow" small /></small>
             </button>;
           })}</div> : <p className="bo-empty">No courses are in progress for {catalog.currentTerm.name}. Place courses in the current semester from the <a href="/planner">planner</a>.</p>}
+          <div className="bo-schedule-summary" aria-label={`${catalog.currentTerm.name} selected class schedule`}>
+            <div className="bo-schedule-title"><strong>Selected sections</strong><span>{currentScheduleCoverage.selectedCount ? `${currentScheduleCoverage.selectedCount} section${currentScheduleCoverage.selectedCount === 1 ? "" : "s"}` : "None yet"}</span></div>
+            {currentSchedule.length ? <><ul>{currentSchedule.map(row => <li key={row.courseCode}><b>{row.courseCode}</b><span>{row.meetings.map((meeting, index) => <small key={meeting.classNumber}>{index > 0 && <i aria-hidden="true"> · </i>}{meeting.component && <em>{meeting.component} </em>}{meetingTime(meeting)}<span className="bo-schedule-professor">{instructorLabel(meeting)}</span></small>)}</span></li>)}</ul>{currentScheduleCoverage.unavailableCount > 0 && <p>{currentScheduleCoverage.unavailableCount} selected section{currentScheduleCoverage.unavailableCount === 1 ? "" : "s"} could not be loaded. Open the <a href="/schedule">weekly schedule</a> to retry.</p>}</>
+              : currentScheduleCoverage.selectedCount > 0 ? <p>Selected section details are unavailable for {catalog.currentTerm.name}. Open the <a href="/schedule">weekly schedule</a> to retry.</p>
+              : <p>No sections selected for {catalog.currentTerm.name}. Choose sections from the <a href="/schedule">weekly schedule</a>.</p>}
+          </div>
         </Tile>
 
         <Tile className="t-ring" order={1}>
           <div className="bo-th"><h2><Icon name="layers" />Units by subject</h2></div>
           <div className="bo-ringbox">
-            <div className="bo-ring"><svg viewBox="0 0 180 180" aria-hidden="true" key={program}>{arcs}</svg><div className="c"><b><CountUp value={percent} delay={650} /><small>%</small></b><span>of all units done</span></div></div>
+            <div className="bo-ring"><svg viewBox="0 0 180 180" aria-hidden="true" key={program}>{arcs}</svg><div className="c"><b>{percent}<small>%</small></b><span>of required major units done</span></div></div>
             <ul className="bo-slist">{ORDER.filter(k => stats[k].total).map(k => <li key={k} style={{ "--c": sc(k) } as CSSProperties}><i /><span>{label(k)}</span><small>{stats[k].done}/{stats[k].total}u</small></li>)}</ul>
           </div>
         </Tile>

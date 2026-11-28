@@ -205,7 +205,11 @@ export class BootstrapController {
           if (courseId) required.add(courseId);
           return [{ ...i, id: `${extra.selectedPrograms![0].slug}:${i.id}`, courseId, recommendedSemester: groups.length + 1 }];
         });
-        if (items.length) groups.push({ ...g, id: `additional-${groups.length}`, title: `Suggested semester ${groups.length + 1}`, description: `${extra.name}. Draft placement; verify shared-credit restrictions with your advisor.`, items });
+        if (items.length) {
+          const extraProgram = extra.selectedPrograms![0];
+          const kind = extraProgram.kind === "certificate" ? "certificate" : "minor";
+          groups.push({ ...g, id: `additional-${groups.length}`, title: `${extra.name} · ${g.title}`, description: `Additional ${kind} requirement. Draft placement only; shared or double-counted credit and advisor approval are not automatically verified.`, items });
+        }
       });
     }
     const semesterByCourse = new Map(groups.flatMap((g, index) => g.items.flatMap(i => i.courseId ? [[i.courseId, index + 1] as const] : [])));

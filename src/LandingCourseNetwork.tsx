@@ -268,8 +268,8 @@ export default function CourseNetwork({
           <div className="sidebar-kicker">PLANNING OVERVIEW</div>
           <div className="degree-progress-card">
             <div className="progress-heading"><span>Degree progress</span><strong>{fullPlan ? progress.percent : 64}%</strong></div>
-            <div className="progress-track" role={fullPlan ? "progressbar" : undefined} aria-label={fullPlan ? "Completed core courses" : undefined} aria-valuemin={fullPlan ? 0 : undefined} aria-valuemax={fullPlan ? progress.required.length : undefined} aria-valuenow={fullPlan ? progress.completed.length : undefined} aria-valuetext={fullPlan ? `${progress.completed.length} of ${progress.required.length} core courses completed (${progress.percent}%)` : undefined}><span style={fullPlan ? { width: `${progress.percent}%` } : undefined} /></div>
-            <div className="progress-caption">{fullPlan ? `${progress.completed.length} of ${progress.required.length} core courses completed` : "11 of 17 core courses mapped"}</div>
+            <div className="progress-track" role={fullPlan ? "progressbar" : undefined} aria-label={fullPlan ? "Required major units completed" : undefined} aria-valuemin={fullPlan ? 0 : undefined} aria-valuemax={fullPlan ? progress.requiredUnits : undefined} aria-valuenow={fullPlan ? progress.completedUnits : undefined} aria-valuetext={fullPlan ? `${progress.completedUnits} of ${progress.requiredUnits} required major units completed (${progress.percent}%)` : undefined}><span style={fullPlan ? { width: `${progress.percent}%` } : undefined} /></div>
+            <div className="progress-caption">{fullPlan ? `${progress.completedUnits} of ${progress.requiredUnits} required major units completed` : "11 of 17 core courses mapped"}</div>
           </div>
           <div className="sidebar-list-heading">{fullPlan ? "EIGHT SEMESTERS" : "YOUR PATH"}</div>
           <ol className="semester-list">
