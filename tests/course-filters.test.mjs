@@ -7,7 +7,7 @@ const section = (code, id, overrides = {}) => ({ courseCode: code, classNumber: 
 const courses = [course("CMPE 131"), course("CS 46A"), course("MATH 30"), course("DATA 200", { recommendedSemester: 0, unitsText: "" })];
 function select(filters = {}, sections = [], query = "") {
   return selectFilteredCourses(courses, query, { ...DEFAULT_FILTERS, ...filters }, {
-    degreeIds: new Set(["CMPE 131", "MATH 30"]), scheduledCodes: new Set(["CS 46A"]), sections: indexSections(sections), courseText: new Map(courses.map(c => [c.id, `${c.code} ${c.title}`.toLowerCase()])),
+    degreeIds: new Set(["CMPE 131", "MATH 30"]), scheduledCodes: new Set(["CS 46A"]), progressById: new Map([["CMPE 131", "completed"], ["CS 46A", "in-progress"], ["MATH 30", "planned"]]), sections: indexSections(sections), courseText: new Map(courses.map(c => [c.id, `${c.code} ${c.title}`.toLowerCase()])),
   });
 }
 test("combined filters must match the same section, not different sections of a course", () => {
@@ -48,6 +48,13 @@ test("degree and selected scopes work without a search, including nondegree sele
   assert.deepEqual(select({ subjects: ["CMPE", "MATH"] }).courses.map(c => c.code), ["CMPE 131", "MATH 30"]);
   assert.equal(select({ year: "early" }).courses.length, 3);
 });
+
+test("completion and planning status filters use explicit saved state", () => {
+  assert.deepEqual(select({ progress: "completed" }).courses.map(c => c.code), ["CMPE 131"]);
+  assert.deepEqual(select({ progress: "in-progress" }).courses.map(c => c.code), ["CS 46A"]);
+  assert.deepEqual(select({ progress: "planned" }).courses.map(c => c.code), ["MATH 30"]);
+  assert.deepEqual(select({ progress: "not-planned" }).courses.map(c => c.code), ["DATA 200"]);
+});
 test("missing units are not zero; variable units match an overlapping range", () => {
   assert.equal(unitRange(course("TEST 1", { units: 0, unitsText: "" })), null);
   assert.deepEqual(unitRange(course("TEST 1", { unitsText: "1–4" })), [1, 4]);
@@ -69,12 +76,12 @@ test("class type, instructor and offered-this-term use real section evidence", (
   assert.equal(select({ components: ["LAB"], instructor: "Lovelace" }, sections).courses.length, 1);
 });
 test("URL roundtrip preserves other state and validates malformed filters", () => {
-  const filters = { ...DEFAULT_FILTERS, scope: "degree", availability: "open", subjects: ["CMPE", "CS"], days: ["M", "W"], after: "09:00", minUnits: "3", offered: true, modes: ["online"] };
+  const filters = { ...DEFAULT_FILTERS, scope: "degree", progress: "completed", availability: "open", subjects: ["CMPE", "CS"], days: ["M", "W"], after: "09:00", minUnits: "3", offered: true, modes: ["online"] };
   const params = writeCourseFilters(new URLSearchParams("q=math&profile=1&status=late"), filters);
   assert.deepEqual(readCourseFilters(params), filters);
   assert.equal(params.get("q"), "math"); assert.equal(params.get("profile"), "1"); assert.equal(params.has("status"), false);
   const bad = readCourseFilters(new URLSearchParams("scope=oops&after=55:99&days=X,M&minUnits=-3&availability=oops"));
-  assert.equal(bad.scope, "all"); assert.equal(bad.after, ""); assert.equal(bad.minUnits, ""); assert.deepEqual(bad.days, ["M"]);
-  assert.equal(filterGroups(filters).length, 8);
+  assert.equal(bad.scope, "all"); assert.equal(bad.progress, "any"); assert.equal(bad.after, ""); assert.equal(bad.minUnits, ""); assert.deepEqual(bad.days, ["M"]);
+  assert.equal(filterGroups(filters).length, 9);
   assert.equal(readCourseFilters(new URLSearchParams("status=scheduled")).scope, "scheduled");
 });
