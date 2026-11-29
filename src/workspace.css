@@ -188,3 +188,142 @@ progress{height:7px;background:#ded5c6}progress::-webkit-progress-bar{background
   .workspace .chart-title-block{display:block}.workspace .chart-legend{margin-top:20px;grid-template-columns:repeat(2,auto);justify-content:start}.graph-toolbar{align-items:stretch}.graph-toolbar label{width:100%;display:grid;grid-template-columns:auto 1fr}.graph-toolbar select{width:100%;min-width:0;max-width:none;grid-column:1/-1}.workspace .chart-scroll{margin-right:-17px;margin-left:-17px}.workspace .drawer-header,.workspace .drawer-content,.workspace .drawer-footer{padding:18px}.workspace .offering-card dl{grid-template-columns:1fr 1fr}
   .explorer-result-row{align-items:flex-end}.mobile-schedule-trigger{min-height:44px}.schedule-pane.is-mobile-open{padding:16px}.selected-section-list{grid-template-columns:1fr}.schedule-day-headings,.schedule-grid{grid-template-columns:46px repeat(var(--schedule-days),minmax(0,1fr))}.schedule-time-axis span{right:5px;font-size:8px}.schedule-block{padding:4px 3px;border-left-width:3px}.schedule-block strong{font-size:8px}.schedule-block .schedule-block-time{font-size:8px}.schedule-block small{font-size:8px}.schedule-status{margin-right:-16px;margin-bottom:-16px;margin-left:-16px;padding-right:16px;padding-left:16px}
 }
+
+/* =========================================
+   CourseRadar — Student Feedback
+   ========================================= */
+
+.workspace .course-feedback {
+  margin-top: 30px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-family: Inter, Arial, sans-serif;
+}
+
+.workspace .course-feedback h3 {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.35;
+}
+
+.workspace .course-feedback > p {
+  margin: 8px 0 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.workspace .course-feedback > p small {
+  font-size: 12px;
+}
+
+.workspace .course-feedback-item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.workspace .course-feedback-item > span:first-child {
+  color: #b88722;
+  font-size: 15px;
+  letter-spacing: 2px;
+}
+
+.workspace .course-feedback-form {
+  display: grid;
+  gap: 13px;
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--canvas);
+}
+
+.workspace .course-feedback-form label {
+  display: grid;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.workspace .course-feedback-form select,
+.workspace .course-feedback-form textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 13px/1.5 Inter, Arial, sans-serif;
+}
+
+.workspace .course-feedback-form textarea {
+  min-height: 105px;
+  resize: vertical;
+}
+
+.workspace .course-feedback-form textarea::placeholder {
+  color: var(--muted);
+}
+
+.workspace .course-feedback-form select:focus,
+.workspace .course-feedback-form textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.workspace .course-feedback-form button {
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 1px solid var(--accent-dark);
+  border-radius: 6px;
+  background: var(--accent-dark);
+  color: white;
+  font: 500 13px/1.4 Inter, Arial, sans-serif;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.workspace .course-feedback-form button:hover:not(:disabled) {
+  background: var(--accent);
+}
+
+.workspace .course-feedback-form button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.workspace .course-feedback a {
+  color: var(--accent-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.workspace .course-feedback [role="status"] {
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 480px) {
+  .workspace .course-feedback-form {
+    padding: 14px;
+  }
+
+  .workspace .course-feedback h3 {
+    font-size: 18px;
+  }
+}
