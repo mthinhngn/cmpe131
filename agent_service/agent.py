@@ -117,6 +117,7 @@ class AgentState(TypedDict):
     kimi_history: list[dict]
     calendar_cache: dict | None
     pending_clarification: dict | None
+    answer_form: dict | None  # The last answer-type form, so follow-ups can change it.
     offering_evidence: dict | None
     resolved_slot: int | str | None
     resolved_source_slot: int | str | None

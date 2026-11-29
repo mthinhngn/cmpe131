@@ -3,7 +3,7 @@ import json
 from typing import Literal
 from pydantic import BaseModel, Field
 from langchain_core.messages import HumanMessage, SystemMessage
-from .requirement_query import MENU_PROMPT, RequirementFilters, campus_mentions
+from .requirement_query import MENU_PROMPT, RequirementFilters, campus_mentions, term_context
 
 Need = Literal['greeting_help', 'course_info', 'compare_courses', 'requirement_options',
                'recommendation', 'plan_review', 'eligibility', 'availability',
@@ -45,7 +45,7 @@ class RequestUnderstanding(BaseModel):
     reply_to_open: Literal['none', 'answer', 'confirm', 'decline', 'new_request'] = Field(default='none', description='Classify the relationship to the open question BEFORE choosing needs. No open question: none. Missing term/course/preference supplied: answer. Unmodified consent to a confirmation question only: confirm. Cancel: decline. Changed parameters or any new question: new_request.')
 
 
-def understand(message: str, recent: list[dict], open_request: dict | None, judge) -> RequestUnderstanding | None:
+def understand(message: str, recent: list[dict], open_request: dict | None, judge, today=None) -> RequestUnderstanding | None:
     if judge is None:
         return None
     try:
@@ -63,7 +63,9 @@ def understand(message: str, recent: list[dict], open_request: dict | None, judg
                           'A bare yes without an open request does not authorize an action.'),
             HumanMessage(content=json.dumps({'message': message, 'verbatim_campus_ids': campus_mentions(message),
                 'recent': [{'role': r['role'], 'content': str(r['content'])} for r in recent[-6:]],
-                'open_request': {k: open_request[k] for k in ('question', 'missing')} if open_request else None})),
+                'open_request': {k: open_request[k] for k in ('question', 'missing')} if open_request else None,
+                # Today's date and the current/next semesters, so relative terms resolve correctly.
+                'timing': {k: v for k, v in term_context(today).items() if not k.endswith('_id')} if today else None})),
         ])
         parsed = RequestUnderstanding.model_validate(result)
         if open_request is None:
