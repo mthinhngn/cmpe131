@@ -267,6 +267,11 @@ class RequestManager:
 
 
 manager = None
+ASSISTANT_KEYS = ('OPENAI_API_KEY', 'GROQ_API_KEY')
+
+
+def missing_assistant_keys():
+    return [key for key in ASSISTANT_KEYS if not os.getenv(key)]
 
 
 @asynccontextmanager
@@ -278,7 +283,9 @@ async def lifespan(app):
         transcript_service.initialize()
     if os.getenv('LANGFUSE_PUBLIC_KEY') and os.getenv('LANGFUSE_SECRET_KEY'):
         enable()
-    manager = RequestManager(create_runtime_graph(CatalogRepository(), transcript=transcript_service), tracing=bool(os.getenv("LANGFUSE_PUBLIC_KEY") and os.getenv("LANGFUSE_SECRET_KEY")), memory=memory)
+    # Without the model keys the service still starts, so the rest of the app runs; chat explains what to set.
+    graph = None if missing_assistant_keys() else create_runtime_graph(CatalogRepository(), transcript=transcript_service)
+    manager = RequestManager(graph, tracing=bool(os.getenv("LANGFUSE_PUBLIC_KEY") and os.getenv("LANGFUSE_SECRET_KEY")), memory=memory)
     yield
     manager.pool.shutdown(wait=False, cancel_futures=True)
     if manager.tracing:
@@ -364,7 +371,7 @@ def professor_section_ratings(profile_id: int):
 
 @app.get("/agent/health")
 def health():
-    return {"status": "ok", "provider": "openai", "model": OPENAI_MODEL_ID, "openai_configured": bool(os.getenv("OPENAI_API_KEY")), "groq_configured": bool(os.getenv("GROQ_API_KEY")), "web_search_configured": bool(os.getenv("TAVILY_API_KEY")), "agents": ["kimi", "web_search", "course_action"], "account_memory_configured": bool(os.getenv('KIMI_AUTH_URL')), "tracing": "configured" if manager.tracing else "not_configured", "instance_id": INSTANCE_ID,
+    return {"status": "ok", "provider": "openai", "model": OPENAI_MODEL_ID, "assistant_configured": manager.graph is not None, "openai_configured": bool(os.getenv("OPENAI_API_KEY")), "groq_configured": bool(os.getenv("GROQ_API_KEY")), "web_search_configured": bool(os.getenv("TAVILY_API_KEY")), "agents": ["kimi", "web_search", "course_action"], "account_memory_configured": bool(os.getenv('KIMI_AUTH_URL')), "tracing": "configured" if manager.tracing else "not_configured", "instance_id": INSTANCE_ID,
             'git': CHECKOUT, 'processStartedAt': PROCESS_STARTED_AT, 'pid': os.getpid(), **CatalogRepository().data_versions()}
 
 
@@ -387,6 +394,8 @@ CHECKOUT = checkout()
 
 @app.post("/agent/messages", status_code=202)
 def messages(data: MessageInput, request: Request, response: Response):
+    if manager.graph is None:
+        raise HTTPException(503, f"The assistant is not configured. Set {' and '.join(missing_assistant_keys())} in .env and restart the agent.")
     return manager.submit(data, resolve_owner(request, response))
 
 
@@ -412,6 +421,8 @@ def action_results(data: ActionInput, request: Request):
 @app.get("/agent/graph")
 def graph_view():
     from .web_search_agent import create_web_search_agent
+    if manager.graph is None:
+        raise HTTPException(503, "The assistant is not configured.")
     return {"mermaid": manager.graph.get_graph(xray=True).draw_mermaid(), "web_search_mermaid": create_web_search_agent().get_graph().draw_mermaid()}
 
 

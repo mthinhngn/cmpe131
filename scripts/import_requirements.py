@@ -6,7 +6,8 @@
 Sources, read once at import time so lookups never parse text:
   * schedule section tags (UniversitySectionRecord.evidence.attributes), per term
   * catalog course descriptions ("Satisfies GE Area 4 ..."), catalog-wide
-  * checked requirement records (checked.json, kept locally), for program requirements and requirement names
+  * checked requirement records (checked.json, optional and not in the repository), for program requirements and
+    requirement wording; without them only campus requirements (GE areas, US1-3, WID, GWAR, PE) are imported
   * the campus requirement menu (agent_service/data/sjsu-requirements.json)
 
 Conditional memberships ("when taken with", "as part of the major sequence", a bare "US" tag) are dropped, and so is
@@ -189,7 +190,8 @@ def active_sections(connection):
 
 def build(connection, records_path):
     menu = json.loads(MENU.read_text(encoding="utf-8"))
-    records = json.loads(Path(records_path).read_text(encoding="utf-8"))
+    path = Path(records_path) if records_path else None
+    records = json.loads(path.read_text(encoding="utf-8")) if path and path.is_file() else {"records": []}
     by_record = {RECORD_IDS[r["requirement_key"]]: r for r in records["records"]
                  if r["scope"] == "campus" and r["requirement_key"] in RECORD_IDS}
     report = Counter()
@@ -319,6 +321,8 @@ def main():
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     with psycopg.connect(args.database_url or database_url(), connect_timeout=5) as connection:
+        if not Path(args.records).is_file():
+            print(f"No checked requirement records at {args.records}; importing campus requirements only.")
         requirements, courses, report, notes = build(connection, args.records)
         print(json.dumps({"requirements": len(requirements),
                           "campus": sum(r["scope"] == "campus" for r in requirements.values()),
