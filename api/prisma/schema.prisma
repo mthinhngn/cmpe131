@@ -254,10 +254,12 @@ model PersonalOperation {
  model CourseFeedback {
   id         Int      @id @default(autoincrement())
   courseCode String
+  userId     String?
   rating     Int
   comment    String
   authorName String   @default("Student")
   createdAt  DateTime @default(now())
 
+  @@unique([courseCode, userId])
   @@index([courseCode, createdAt])
 }
