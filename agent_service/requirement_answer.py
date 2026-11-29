@@ -362,8 +362,24 @@ def requirement_table(evidence):
         else:
             title = f"**Courses named for {label} ({len(courses)} listed"
         title += ', reported open seats only)**' if data.get('open_only') else ')**'
-        lines = [title, '', '| Course | ' + ('Sections (class #) · schedule · open seats' if term else 'Units and conditions') + ' |', '| --- | --- |']
-        for course in courses:
+        if term:
+            # Requirement lists show courses only; sections belong to single-course answers.
+            lines = [title, '']
+            conditions = {course.get('condition') or '' for course in courses}
+            shared = conditions.pop() if len(conditions) == 1 else None  # one note for every course is shown once
+            for course in courses:
+                sections = course['sections']
+                open_n = sum(1 for s in sections if s.get('seats_known') and (s.get('open_seats') or 0) > 0)
+                full = sections and all(s.get('seats_known') and s.get('open_seats') == 0 for s in sections)
+                status = 'full' if full else f"{open_n} of {len(sections)} section{'s' if len(sections) != 1 else ''} open"
+                name = course.get('title')
+                condition = f" · {course['condition']}" if course.get('condition') and shared is None else ''
+                lines.append(f"- **{course['code']}**{': ' + name if name else ''} ({status}){condition}")
+            if shared:
+                lines += ['', shared]
+        else:
+            lines = [title, '', '| Course | Units and conditions |', '| --- | --- |']
+        for course in ([] if term else courses):
             parts = []
             for s in sorted(course['sections'], key=lambda s: (s.get('section') or '', s['class_number'])):
                 dated = data.get('sourceUpdatedOn') or data.get('fetched_at')

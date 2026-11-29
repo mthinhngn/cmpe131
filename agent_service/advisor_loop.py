@@ -16,12 +16,10 @@ from .web_contracts import Term, WebResult, parse_term, slot_term
 from .web_search_agent import local_today, lookup_input
 from .kimi_budget import charge, ensure_time, active_budget
 from .understanding import NEEDS, RequestUnderstanding
-from .verifier import Claim, verify, render_claims, verify_action_request, label_answer, filter_answer
+from .verifier import Claim, verify, render_claims, verify_action_request
 from .professor_ratings import with_rating_summary
-from .requirement_answer import check_term_reply, course_facts_answer, is_record, record_conditions, requirement_fallback, requirement_lookups
-from .requirement_query import (CAMPUS, CourseCode, MAJOR_EFFECT_QUESTION, MENU_PROMPT, RequirementFilters, SectionSearch,
-                                broad_group, campus_effect_id, campus_mentions, campus_phrase, campus_selectors, condition_topics, exact_campus_id,
-                                question_terms)
+from .requirement_answer import check_term_reply, course_facts_answer, requirement_fallback, requirement_lookups
+from .requirement_query import CAMPUS, CourseCode, MENU_PROMPT, SectionSearch, campus_phrase, question_terms
 from .program_requirements import requirement_question
 
 
@@ -228,7 +226,8 @@ class AdvisorLoop:
         self.today = today
         self.understander = understander
         self.ratings = ratings
-        self.direct_requirements = direct_requirements
+        # Accepted for existing callers; requirement and section questions are answered by answers.py.
+        self.direct_requirements = False
         self.structured_requirements = structured_requirements
 
     @staticmethod
@@ -414,6 +413,27 @@ class AdvisorLoop:
         with schedule_turn():
             return self._run(state)
 
+    def _answer_type(self, latest, recent, state, events):
+        """Requirement and section questions: a typed form, a table lookup and a fixed template (agent_service/answers.py)."""
+        started = time.monotonic()
+        try:
+            done = self.answers.respond(latest, recent, state.get('answer_form'), state['app_context'], state.get('kimi_preferences'))
+        except Exception as exc:
+            events.append({'node': 'answer.form', 'detail': f'unavailable ({type(exc).__name__}); general advisor answers'})
+            return None
+        if not done:
+            return None
+        events.extend(done['events'])
+        if done.get('declined'):
+            return None
+        text = done['reply']
+        decision = KimiDecision(kind='answer', group='none', course_queries=[], reply=text[:3000])
+        metrics = {'model_rounds': 0, 'tool_calls': 0, 'input_tokens': 0, 'output_tokens': 0, 'needs': [done['form']['type']],
+                   'ended_by': 'answer_template', 'latency_ms': round((time.monotonic() - started) * 1000)}
+        return {'kimi_decision': decision.model_dump(), 'reply': text, 'error': None, 'steps': [], 'pending_action': None,
+                'pending_clarification': None, 'answer_form': done['form'], 'calendar_cache': state.get('calendar_cache'),
+                'evidence': [], 'citations': [], 'advisor_metrics': metrics, 'advisor_verdicts': [], 'events': events, 'kimi_count': 0}
+
     def _run(self, state):
         ledger, cache, events, verdicts = [], {}, list(state.get('events', [])), []
         state = dict(state)
@@ -423,6 +443,10 @@ class AdvisorLoop:
         previous = state.get('pending_clarification') or {}
         opened = previous if previous.get('kind') == 'open_request' and previous.get('program_id') == state['app_context']['program_id'] else None
         recent = [{'role': 'user' if isinstance(m, HumanMessage) else 'assistant', 'content': str(m.content)} for m in [*(history if len(conversation) <= 1 else []), *conversation]][-6:]
+        if getattr(self, 'answers', None) is not None:
+            answered = self._answer_type(latest, recent, state, events)
+            if answered:
+                return answered
         try:
             understanding = self.understander(latest, recent, {k: opened[k] for k in ('question', 'missing')} if opened else None) if self.understander else None
             understanding = RequestUnderstanding.model_validate(understanding) if understanding is not None else None
@@ -438,106 +462,6 @@ class AdvisorLoop:
         state['ratings_in_scope'] = (self._ratings_scope(needs, latest) if understanding else
                                      bool(REVIEW_WORDS.search(latest)) if self.structured_requirements else
                                      not requirement_question(latest))
-        from .program_requirements import requirement_kind
-        from .requirement_answer import COURSE
-        membership = []
-        if not self.structured_requirements and understanding and needs == ['eligibility'] and requirement_kind(understanding.requirement):
-            membership = [code.upper() for code in understanding.courses if COURSE.fullmatch(code.upper())]
-        direct = None
-        offering_after_membership = None
-        topics = condition_topics(latest) if self.structured_requirements else set()
-        if topics == {'units'} and not re.search(r'\b(?:how many|limit|minimum|maximum|units? (?:do|can|are|may|must))\b', latest, re.I):
-            topics = set()
-        condition_question = bool(topics and understanding and not {'recommendation', 'plan_change', 'compare_courses'} & set(needs))
-        direct_tool = 'find_courses_by_requirement'
-        if self.direct_requirements and understanding and not opened:
-            term = None
-            mode = understanding.requirement_mode or 'catalog'
-            terms = question_terms(latest, self.today()) if self.structured_requirements else set()
-            if len(terms) == 1 and mode != 'completion':
-                term = next(iter(terms))
-                mode = 'offered'
-            if membership and not self.structured_requirements:
-                mode = 'catalog'
-            elif not term and understanding.term_text and mode != 'completion':
-                try:
-                    term = parse_term(understanding.term_text).id
-                except ValueError:
-                    words = understanding.term_text.lower().strip().split()
-                    starts = {'winter': 1, 'spring': 1, 'summer': 6, 'fall': 8}
-                    if ' '.join(words[:-1]) in ('next', 'this coming', 'coming', 'this') and words[-1] in starts:
-                        today = self.today()
-                        term = f'{words[-1]}-{today.year + (today.month >= starts[words[-1]])}'
-                mode = 'offered'
-            if understanding.requirement_open_seats and mode != 'completion':
-                mode = 'seats'
-            if membership or not understanding.term_text or term or mode == 'completion':
-                try:
-                    filters = understanding.requirement_filters
-                    if self.structured_requirements and filters and not (filters.program_list or filters.requirements_all or filters.requirements_any):
-                        if understanding.requirement:
-                            filters = filters.model_copy(update=campus_selectors(understanding.requirement, latest) or
-                                                         {'program_list': understanding.requirement[:200]})
-                    named = [code.upper() for code in understanding.courses if COURSE.fullmatch(code.upper())]
-                    member_question = (len(named) == 1 and (filters or understanding.requirement)
-                                       and set(needs) <= {'eligibility', 'availability', 'course_info', 'requirement_options'}
-                                       and ('eligibility' in needs or re.search(
-                                           r'\b(?:counts?\b|go toward|satisf\w*|fulfill\w*|one of|on .{0,65}list|can i use)\b',
-                                           latest, re.I)))
-                    if filters is None and self.structured_requirements and (needs == ['requirement_options'] or member_question or condition_question):
-                        # Keep the student's requirement words for code to check against the program menu, rather than
-                        # leaving the request to free-form research; a broad group asks which component is meant.
-                        group = None if campus_mentions(latest) else broad_group(latest)
-                        campus = campus_selectors(understanding.requirement, latest) if understanding.requirement else None
-                        if group:
-                            filters = RequirementFilters(requirements_any=group[1])
-                        elif campus:
-                            filters = RequirementFilters(**campus)
-                        elif understanding.requirement:
-                            filters = RequirementFilters(program_list=understanding.requirement[:200])
-                    effect_id = None
-                    if self.structured_requirements and not named and MAJOR_EFFECT_QUESTION.search(latest):
-                        chosen = set((filters.requirements_all + filters.requirements_any) if filters else [])
-                        effect_id = (campus_effect_id(latest) or exact_campus_id(understanding.requirement or '')
-                                     or (next(iter(chosen)) if len(chosen) == 1 else None))
-                    if effect_id:
-                        state['catalog_membership_read'] = True
-                        direct = SectionSearch(requirements_all=[effect_id], program=understanding.requirement_program,
-                                               catalog_year=understanding.requirement_catalog_year).model_dump()
-                        direct_tool = 'search_sections'
-                    elif (understanding.course_presence or
-                          term and re.search(r'\b(?:offered|running|listed|schedule|sections?)\b', latest, re.I)
-                          and not re.search(r'\b(?:seats?|instructors?|times?|days?|morning|afternoon|online)\b', latest, re.I)
-                          ) and len(named) == 1 and set(needs) <= {'course_info', 'availability'}:
-                        direct = CourseFacts(code=named[0], term=term).model_dump()
-                        direct_tool = 'course_facts'
-                    elif filters is not None and (needs == ['requirement_options'] or member_question or condition_question):
-                        filters = filters.normalized_ids()
-                        if not filters.program_list and len(filters.requirements_all + filters.requirements_any) == 1:
-                            exact = exact_campus_id(understanding.requirement)
-                            if exact:
-                                filters = filters.model_copy(update={'requirements_all': [exact], 'requirements_any': []})
-                        if member_question and term and ('availability' in needs or
-                                re.search(r'\b(?:offered|running|schedule|sections?)\b', latest, re.I)):
-                            offering_after_membership = CourseFacts(code=named[0], term=term).model_dump()
-                        if member_question:
-                            state['catalog_membership_read'] = True
-                            filters = RequirementFilters(requirements_all=filters.requirements_all,
-                                                         requirements_any=filters.requirements_any,
-                                                         program_list=filters.program_list, courses=named)
-                        if condition_question and not member_question:
-                            state['catalog_membership_read'] = True
-                        direct = SectionSearch(**{**filters.model_dump(),
-                            'open_seats_only': not (member_question or condition_question) and (mode == 'seats' or filters.open_seats_only)},
-                            term=None if member_question or condition_question else term, completion=mode == 'completion', program=understanding.requirement_program,
-                            catalog_year=understanding.requirement_catalog_year).model_dump()
-                        direct_tool = 'search_sections'
-                        membership = named if member_question else []
-                    elif not self.structured_requirements and (needs == ['requirement_options'] or membership) and understanding.requirement:
-                        direct = Requirement(area=understanding.requirement, term=term, mode=mode,
-                                             program=understanding.requirement_program, catalog_year=understanding.requirement_catalog_year).model_dump()
-                except ValidationError:
-                    pass
         events.append({'node': 'kimi.understand', 'detail': ', '.join(needs) if understanding else 'unavailable'})
         reply_to_open = understanding.reply_to_open if understanding else 'none'
         active_open = opened if reply_to_open in ('answer', 'confirm') else None
@@ -562,13 +486,6 @@ class AdvisorLoop:
                    'blocked_proposals': 0, 'first_attempt_valid': None, 'proposal_validation_errors': 0, 'needs': needs, 'reply_to_open': reply_to_open}
 
         def finish(text, kind='answer', decision=None, declared=(), code_rendered=False, rendered=()):
-            if text and not code_rendered and getattr(self, 'claim_judge', None):
-                source = next((e['data'] for e in reversed(ledger) if e['tool'] in ('find_courses_by_requirement', 'search_sections', 'course_facts')), {})
-                claim_rows = label_answer(text, ledger, question=latest, program=source.get('program') or state['app_context'].get('program_id'),
-                                          term=source.get('term'), judge=self.claim_judge, declared=declared)
-                text = filter_answer(text, claim_rows)
-                if decision is not None:
-                    decision = decision.model_copy(update={'reply': text[:3000]})
             if self.structured_requirements:
                 text, term_result = check_term_reply(text, latest, self.today(), ledger,
                                                      declared=declared, rendered=rendered)
@@ -587,8 +504,6 @@ class AdvisorLoop:
 
         def finish_requirement():
             lookup = requirement_lookups(ledger, ('ok', 'empty', 'failed'))[-1]
-            if condition_question and not membership and is_record(lookup['data']):
-                return finish(record_conditions(lookup['data'], topics), code_rendered=True)
             clarify = lookup['data'].get('outcome') in (
                 'ambiguous_requirement', 'unknown_requirement', 'program_required', 'term_required', 'incomplete_coverage')
             text = requirement_fallback(ledger)
@@ -608,42 +523,6 @@ class AdvisorLoop:
                 return finish(text, 'clarify')
             events.append({'node': 'kimi.finish', 'detail': 'requirement lookup answer'})
             metrics['ended_by'] = 'requirement_fallback'
-            return finish_requirement()
-
-        if direct:
-            tool = direct_tool
-            charge('tool_calls', deadline)
-            report_progress('kimi.' + tool, 'Checking the graduation requirement…')
-            try:
-                data, kind, status = self.read(tool, direct, state)
-            except Exception:
-                data, kind, status = {'requirement': direct.get('area') or direct.get('program_list') or 'schedule', 'courses': [], 'outcome': 'lookup_failed'}, 'database', 'failed'
-            if membership and data.get('mode') == 'catalog' and 'requirement' in data:
-                data = {**data, 'queried_courses': membership}
-            ledger.append(envelope(1, tool, data, kind=kind, status=status))
-            metrics['tool_calls'] = 1
-            events.append({'node': 'kimi.' + tool, 'detail': data.get('outcome') or status})
-            if tool == 'course_facts':
-                return finish_course(ledger[-1])
-            if tool == 'search_sections':
-                events.append({'node': 'kimi.requirement_ids', 'detail': json.dumps({
-                    key: (data.get('query') or direct)[key] for key in ('requirements_all', 'requirements_any', 'program_list')
-                }, ensure_ascii=False)})
-                events.append({'node': 'kimi.verify', 'detail': 'Rendered from the scoped section result'})
-            if offering_after_membership:
-                membership_text = requirement_fallback(ledger)
-                charge('tool_calls', deadline)
-                try:
-                    facts, source_kind, facts_status = self.read('course_facts', offering_after_membership, state)
-                except Exception:
-                    facts, source_kind, facts_status = {}, 'database', 'failed'
-                offering = envelope(2, 'course_facts', facts, kind=source_kind, status=facts_status)
-                ledger.append(offering)
-                metrics['tool_calls'] += 1
-                events.append({'node': 'kimi.course_facts', 'detail': facts.get('term') or facts_status})
-                offered = course_facts_answer(offering, include_catalog=False) if facts_status == 'ok' else offering['gap_statement']
-                return finish(membership_text + '\n\n' + offered, code_rendered=True,
-                              rendered=((offered, offering, False),))
             return finish_requirement()
 
         if opened:
@@ -757,7 +636,7 @@ class AdvisorLoop:
                         events.append({'node': 'kimi.requirement_lookup', 'detail': 'required'})
                         messages.append(ToolMessage(content=f'This asks which courses satisfy a requirement. Call {requirement_tool} for that requirement and term first, then answer from its result.', tool_call_id=call['id']))
                         continue
-                    if lookup and (args.requirement_list or (self.direct_requirements and needs == ['requirement_options'])):
+                    if lookup and args.requirement_list:
                         return finish_requirement()
                     if needs and set(needs) <= {'greeting_help', 'out_of_scope'}:
                         return finish(args.text)
