@@ -199,9 +199,9 @@ export function CourseDetail({ course: initialCourse, onClose, variant, animateE
               </section>
           )}
 
-          <CourseFeedback courseCode={course.code} />
+          <CourseFeedback key={course.id} courseCode={course.code} />
           <section className="offerings-section">
-            {isRoadmap && <div className="detail-section-heading"><h3>Listed sections</h3><span>{hasTermData ? `${listedCount} ${listedCount === 1 ? "section" : "sections"}` : "Data unavailable"}</span></div>}
+            {isRoadmap && <div className="detail-section-heading"><h3>Listed sections</h3><span>{hasTermData ? `${listedCount} ${listedCount === 1 ? "section" : "sections"}` : "Not loaded"}</span></div>}
             <header className="offerings-header">
               <div><span className="current-term-label">Semester</span>
                 <details className="semester-picker" onKeyDown={(event) => {
@@ -219,7 +219,7 @@ export function CourseDetail({ course: initialCourse, onClose, variant, animateE
                   </div>
                 </details>
               </div>
-              {!isRoadmap && <span>{hasTermData ? `${listedCount} listed` : "Data pending"}</span>}
+              {!isRoadmap && <span>{hasTermData ? `${listedCount} listed` : sectionStatus === "loading" ? "Loading" : "Unavailable"}</span>}
             </header>
             {hasTermData && <p className="offerings-note">Open seats from SJSU’s public schedule{sourceDate && `, updated ${scheduleSourceDate(sourceDate)}`}.</p>}
             {offerings.length ? <div className="offering-list">
@@ -259,7 +259,7 @@ export function CourseDetail({ course: initialCourse, onClose, variant, animateE
                   </details>
                 </article>;
               })}
-            </div> : <div className="no-offerings" role="status">{sectionStatus === "loading" ? "Loading sections…" : hasTermData ? `This course is not listed in the ${termLabel} schedule.` : `${termLabel} section data is unavailable.`}</div>}
+            </div> : <div className="no-offerings" role="status">{sectionStatus === "loading" ? "Loading sections…" : hasTermData ? `This course is not listed in the ${termLabel} schedule.` : `Course sections couldn’t be loaded for ${termLabel}.`}</div>}
           </section>
         </div>
         <footer className="drawer-footer">

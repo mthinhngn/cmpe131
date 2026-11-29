@@ -23,8 +23,9 @@
 .workspace-explorer .workspace-header { background: #fff; backdrop-filter: none; box-shadow: none; }
 .workspace-explorer .workspace-header nav { background: transparent; border-radius: 0; }
 .workspace-explorer .workspace-header nav a { font-family: ExplorerInter, Arial, sans-serif; }
-.workspace.workspace-explorer[class] .workspace-header nav a,
-.workspace-explorer header .cr-header-brand.cr-header-brand { font-family: ExplorerInter, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.workspace.workspace-explorer[class] .workspace-header nav a {
+  font-family: ExplorerInter, "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
 .workspace-explorer .program-source { border: 0; background: #050505; color: #fff; border-radius: 4px; padding: 10px 13px; font: 400 11px ExplorerInter, Arial, sans-serif; }
 .workspace-explorer .workspace-context, .workspace-explorer .data-message, .workspace-explorer .workspace-content { width: min(1280px, calc(100% - 64px)); max-width: none; margin: 0 auto; }
 .workspace-explorer .workspace-context { min-height: 48px; padding: 10px 0; gap: 16px; background: #fff; border-bottom: 1px solid #ededed; font-family: ExplorerInter, Arial, sans-serif; }
@@ -249,7 +250,7 @@
 
 
 
-/* Course Explorer ships one desktop composition at every viewport width. */
-.workspace-explorer { min-width: 1200px; }
+/* Course Explorer uses the desktop workbench when space allows and a responsive composition below it. */
+.workspace-explorer { min-width: 0; }
 .cx-workbench-heading { position: sticky; top: 72px; z-index: 25; background: #fff; }
 .cx-layout-actions button { min-height: 32px; }

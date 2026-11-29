@@ -164,10 +164,19 @@ export function PlannerCommandBar(props: Props) {
       else if (open) setActive(true);
       else if (modeRef.current === "ask") setActive(false);
     };
+    const openLibrary = () => {
+      instant();
+      if (!activeRef.current) cascade();
+      setMode("courses");
+      setActive(true);
+      chat("close");
+      requestAnimationFrame(() => field.current?.focus());
+    };
     window.addEventListener("course-radar-chat-state", follow);
+    window.addEventListener("course-radar-open-library", openLibrary);
     window.addEventListener("keydown", slash);
     document.addEventListener("pointerdown", outside);
-    return () => { window.removeEventListener("keydown", slash); window.removeEventListener("course-radar-chat-state", follow); document.removeEventListener("pointerdown", outside); window.clearTimeout(toastTimer.current); window.clearTimeout(swapTimer.current); window.clearTimeout(enterTimer.current); };
+    return () => { window.removeEventListener("keydown", slash); window.removeEventListener("course-radar-chat-state", follow); window.removeEventListener("course-radar-open-library", openLibrary); document.removeEventListener("pointerdown", outside); window.clearTimeout(toastTimer.current); window.clearTimeout(swapTimer.current); window.clearTimeout(enterTimer.current); };
   }, []);
 
   const submit = async () => {

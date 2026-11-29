@@ -221,7 +221,7 @@ export default function Overview() {
       <ProductPageHeading title="Overview" />
       <ProgramRequirements />
       {mode !== "database" && <p className="bo-catalog-status" role="status">
-        {mode === "loading" ? "Connecting to catalog…" : <>Reviewed local snapshot <button type="button" className="bo-ghost" onClick={retry}>Retry connection</button></>}
+        {mode === "loading" ? "Connecting to catalog…" : <>Using saved catalog data <button type="button" className="bo-ghost" onClick={retry}>Retry connection</button></>}
       </p>}
       <div className="bo-bento">
         <Tile className="bo-term t-term" order={0}>
@@ -247,7 +247,13 @@ export default function Overview() {
         <Tile className="t-ring" order={1}>
           <div className="bo-th"><h2><Icon name="layers" />Units by subject</h2></div>
           <div className="bo-ringbox">
-            <div className="bo-ring"><svg viewBox="0 0 180 180" aria-hidden="true" key={program}>{arcs}</svg><div className="c"><b>{percent}<small>%</small></b><span>of required major units done</span></div></div>
+            <div className="bo-ring">
+              <svg viewBox="0 0 180 180" aria-hidden="true" key={program}>{arcs}</svg>
+              <div className="c">
+                <b>{percent}<small>%</small></b>
+                <span>required major units<br />completed</span>
+              </div>
+            </div>
             <ul className="bo-slist">{ORDER.filter(k => stats[k].total).map(k => <li key={k} style={{ "--c": sc(k) } as CSSProperties}><i /><span>{label(k)}</span><small>{stats[k].done}/{stats[k].total}u</small></li>)}</ul>
           </div>
         </Tile>

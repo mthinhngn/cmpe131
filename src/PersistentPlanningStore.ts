@@ -58,14 +58,39 @@ export class PersistentPlanningStore {
   /** True while changes are still waiting to reach the server. */
   get hasQueuedChanges() { return this.queued.length > 0; }
   private async request(path: string, body?: unknown) {
-    const response = await fetch(apiEndpoint(path), { credentials: "include", cache: "no-store", method: body ? "POST" : "GET", headers: { "X-Workspace-User": this.account || "guest", "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(75000) });
+    const response = await fetch(apiEndpoint(path), {
+      credentials: "include",
+      cache: "no-store",
+      method: body ? "POST" : "GET",
+      headers: {
+        "X-Workspace-User": this.account || "guest",
+        "Content-Type": "application/json",
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(75000),
+    });
+
     let payload;
-    try { payload = await response.json(); } catch { throw new Error(`Workspace request failed (${response.status}). Reload to check saved state.`); }
-    if (!response.ok) throw new WorkspaceError(typeof payload.message === "string" ? payload.message : `Workspace request failed (${response.status}).`, response.status);
+
+    try {
+      payload = await response.json();
+    } catch {
+      throw new Error("CourseRadar couldn't load your saved plan. Reload and try again.");
+    }
+
+    if (!response.ok) {
+      throw new WorkspaceError(
+          typeof payload.message === "string"
+              ? payload.message
+              : "CourseRadar couldn't update your saved plan. Please try again.",
+          response.status
+      );
+    }
+
     return payload;
   }
   private accept(payload: { state: State; version: number }, hydrated = true) {
-    if (!payload.state?.catalog?.courses || !Number.isInteger(payload.version)) throw new Error("Invalid saved workspace response.");
+    if (!payload.state?.catalog?.courses || !Number.isInteger(payload.version)) throw new Error("CourseRadar couldn't read your saved plan. Reload and try again.");
     this.version = payload.version; this.engine.restore(payload.state);
     if (!this.account) {
       // Temporary tab state keeps navigation usable; no guest record reaches PostgreSQL.
@@ -93,7 +118,7 @@ export class PersistentPlanningStore {
     })();
     return this.loading;
   };
-  private errorText(error: unknown) { return error instanceof Error ? error.message : "Database save failed. Reload to check saved state."; }
+  private errorText(error: unknown) { return error instanceof Error ? error.message : "We couldn't save this change. Reload to check its saved state."; }
   /** `preview` shows a change the browser cannot derive alone (such as chosen sections) until its save lands. */
   command(kind: string, args: object = {}, preview?: PlanPreview): Promise<ActionResult> {
     if (staticPreview) return Promise.resolve({ status: "unchanged", message: "Preview controls are inactive." });

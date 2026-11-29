@@ -55,8 +55,10 @@ function buildPlan(catalog: ProgramCatalog, completed: Set<string>, plans: Param
   const requiredIds = new Set(requirementGroups.flatMap(group => group.items.flatMap(item => item.courseId ? [item.courseId] : [])));
   const planRowY = (index: number) => 65 + index * 178;
   const shortRequirementLabel = (label: string) => label.startsWith("Technical") ? "Technical elective" : label.startsWith("University") ? "University elective" : label.startsWith("GE Area 4") ? "GE Area 4 + US" : label;
-  const planCourses: Course[] = requirementGroups.flatMap((group, semesterIndex) =>
-    group.items.map((item, index) => {
+  const planCourses: Course[] = requirementGroups.flatMap((group, semesterIndex) => {
+    const additional = group.id.startsWith("additional-");
+    const groupTerm = additional ? group.title.replace(/\s*\(\d+(?:\.\d+)? units?\)\s*$/i, "") : `${semesterIndex % 2 === 0 ? "Fall" : "Spring"} · Year ${Math.floor(semesterIndex / 2) + 1}`;
+    return group.items.map((item, index) => {
       const catalogCourse = item.courseId ? planCatalog.get(item.courseId) : undefined;
       return {
         id: catalogCourse?.id ?? item.id,
@@ -65,7 +67,7 @@ function buildPlan(catalog: ProgramCatalog, completed: Set<string>, plans: Param
         plannerCategory: catalogCourse?.plannerCategory,
         code: catalogCourse?.code ?? shortRequirementLabel(item.label ?? "Requirement choice"),
         title: catalogCourse?.title ?? "Choose a course",
-        term: `${semesterIndex % 2 === 0 ? "Fall" : "Spring"} · Year ${Math.floor(semesterIndex / 2) + 1}`,
+        term: groupTerm,
         status: catalogCourse ? roadmapStatus(catalogCourse, completed, plans) : "choice",
         x: 140 + index * 165,
         y: planRowY(semesterIndex),
@@ -79,16 +81,19 @@ function buildPlan(catalog: ProgramCatalog, completed: Set<string>, plans: Param
         detail: catalogCourse?.prerequisiteText ?? item.description,
         sourceUrl: catalogCourse?.sourceUrl ?? catalog.sourceUrl,
       };
-    }),
-  );
+    });
+  });
   if (!planCourses.length) planCourses.push({ id: "program-requirements-review", code: "Program requirements", title: "Review official requirements and advisor-approved choices", term: "Suggested semester 1", status: "choice", x: 140, y: 65, prerequisites: [], corequisites: [], credits: 0, detail: "See the official program requirements above. No required course list has been inferred.", sourceUrl: catalog.sourceUrl });
-  const planSemesterRows = requirementGroups.map((group, index) => ({
-    year: `YEAR ${Math.floor(index / 2) + 1} · SEMESTER ${index + 1}`,
-    term: index % 2 === 0 ? "Fall" : "Spring",
-    count: group.items.length,
-    credits: planCourses.filter(c => c.y === planRowY(index)).reduce((sum, c) => sum + c.credits, 0),
-    y: planRowY(index),
-  }));
+  const planSemesterRows = requirementGroups.map((group, index) => {
+    const additional = group.id.startsWith("additional-");
+    return {
+      year: additional ? "ADDITIONAL PROGRAM" : `YEAR ${Math.floor(index / 2) + 1} · SEMESTER ${index + 1}`,
+      term: additional ? group.title.replace(/\s*\(\d+(?:\.\d+)? units?\)\s*$/i, "") : index % 2 === 0 ? "Fall" : "Spring",
+      count: group.items.length,
+      credits: planCourses.filter(c => c.y === planRowY(index)).reduce((sum, c) => sum + c.credits, 0),
+      y: planRowY(index),
+    };
+  });
   const planUnits = planSemesterRows.reduce((sum, row) => sum + row.credits, 0);
   return { planCourses, planSemesterRows, planUnits };
 }

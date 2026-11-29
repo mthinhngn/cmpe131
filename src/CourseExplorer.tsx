@@ -42,7 +42,7 @@ export function Courses() {
   const [detailPointer, setDetailPointer] = useState(false);
   const [preview, setPreview] = useState<CourseOffering | null>(null);
   const [view, setView] = useState<ExplorerView>("split");
-  const [notice, setNotice] = useState(selectedOfferings.length ? "Schedule loaded." : "No sections selected.");
+  const [notice, setNotice] = useState(selectedOfferings.length ? "Schedule loaded." : "");
   const [saving, setSaving] = useState(false);
   const [pointerMotion, setPointerMotion] = useState(false);
   const search = useRef<HTMLInputElement>(null);
@@ -247,7 +247,7 @@ export function Courses() {
       </section>} week={
       <ExplorerWeek preview={preview} onCancelPreview={cancelPreview} onReturnToSections={returnToSections} onConfirmPreview={confirmPreview} saving={saving} onRemove={remove} onBrowse={browse} onInspect={inspectOffering} notice={choiceNotice || notice} />
     } />
-    <p className="cx-source-note">Section times and seats reflect the published snapshot. <a href={sourceUrl ?? catalog.currentTerm.sourceUrl} target="_blank" rel="noreferrer">Verify with SJSU <ArrowRight size={12} /></a><span>{storageStatus === "saved" ? "Changes saved to your workspace." : "Changes use your shared planning workspace."}</span></p>
+    <p className="cx-source-note">Section times and seats reflect SJSU’s published schedule. <a href={sourceUrl ?? catalog.currentTerm.sourceUrl} target="_blank" rel="noreferrer">Verify with SJSU <ArrowRight size={12} /></a><span>{storageStatus === "saved" ? "Changes saved to your workspace." : "Changes use your shared planning workspace."}</span></p>
     {detail && <CourseDetail variant="roadmap" animateEntry={detailPointer} course={detail} onClose={() => setDetail(null)} />}
   </main>;
 }

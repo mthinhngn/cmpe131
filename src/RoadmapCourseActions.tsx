@@ -8,19 +8,34 @@ import "./components/ui/ui.css";
 import { requirementCategory, requirementMatches, geAreas } from "../api/src/requirement-choices";
 import "./roadmap-course-actions.css";
 
-export function RoadmapCourseActions({ courseId, requirementId, onClose, onChoose }: {
-  courseId: string; requirementId?: string; onClose: () => void; onChoose: () => void;
+export function RoadmapCourseActions({ courseId, requirementId, onClose, onChoose, modal = false }: {
+  courseId: string; requirementId?: string; onClose: () => void; onChoose: () => void; modal?: boolean;
 }) {
   const { courseById, storageStatus, isWhatIf } = useCatalog();
   const takenIds = useRoadmapTakenIds();
   const toggle = useToggleRoadmapCompletion();
   const course = courseById.get(courseId);
+  const root = useRef<HTMLElement>(null);
   const first = useRef<HTMLButtonElement>(null);
-  useEffect(() => { first.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => {
+    const origin = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    if (modal) document.body.style.overflow = "hidden";
+    first.current?.focus({ preventScroll: true });
+    return () => {
+      if (modal) document.body.style.overflow = overflow;
+      origin?.focus({ preventScroll: true });
+    };
+  }, [modal]);
   if (!course) return null;
   const completed = takenIds.has(courseId);
-  return <section className="rm-course-actions nodrag nopan" role="dialog" aria-label={`${course.code} course actions`} onKeyDown={event => {
-    if (event.key === "Escape") { event.stopPropagation(); onClose(); }
+  return <section ref={root} className="rm-course-actions nodrag nopan" role="dialog" aria-modal={modal || undefined} aria-label={`${course.code} course actions`} onKeyDown={event => {
+    if (event.key === "Escape") { event.stopPropagation(); onClose(); return; }
+    if (!modal || event.key !== "Tab") return;
+    const focusable = Array.from(root.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])') ?? []).filter(element => element.getClientRects().length);
+    const firstElement = focusable[0], lastElement = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === firstElement) { event.preventDefault(); lastElement?.focus(); }
+    else if (!event.shiftKey && document.activeElement === lastElement) { event.preventDefault(); firstElement?.focus(); }
   }}>
     <header><div><strong>{course.code}</strong><h3>{course.title}</h3></div><button type="button" aria-label="Close course actions" onClick={onClose}><X size={16}/></button></header>
     <p>{course.units} units{completed ? " · Completed" : " · Not completed"}</p>

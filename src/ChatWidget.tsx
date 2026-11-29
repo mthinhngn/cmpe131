@@ -84,7 +84,7 @@ export function ChatWidget() {
     if (schedule.pending) { setOpenedCourse(null); setState("conversation"); }
   }, [schedule.pending?.id]);
 
-  const checkConnection = () => agentFetch<{ model: string; tracing: string; instance_id?: string }>("/health").then(result => { setHealth(result); setError(""); }).catch(() => { setHealth(null); setError("The assistant is offline. Start the agent service, then check the connection."); });
+  const checkConnection = () => agentFetch<{ model: string; tracing: string; instance_id?: string }>("/health").then(result => { setHealth(result); setError(""); }).catch(() => { setHealth(null); setError("The assistant is unavailable right now. Try again in a moment."); });
   useEffect(() => { if (!staticPreview) void checkConnection(); }, []);
   useEffect(() => {
     if (staticPreview) { setMemoryReady(true); return; }
@@ -102,7 +102,7 @@ export function ChatWidget() {
         setItems([]); setEarlier([]); setOpenedCourse(null); setThreadId(crypto.randomUUID());
         let saved;
         try { saved = await readConversation(identity); }
-        catch { setError("Browser memory is unavailable. Chat will work, but actions need storage to prevent repeats."); }
+        catch { setError("CourseRadar couldn't restore this conversation. Chat will still work, but some actions may need to be retried."); }
         if (stopped || attempt !== generation.current) return;
         if (saved) {
           const status = await agentFetch<{ instance_id?: string }>("/health");
@@ -137,7 +137,7 @@ export function ChatWidget() {
     const identity = session.current;
     if (!memoryReady || !identity) return;
     const saved = { threadId, items, preferences: preferences.current, instanceId: health?.instance_id };
-    writes.current = writes.current.then(async () => { await saveConversation(identity, saved); }).catch(() => setError("Conversation memory could not be saved. Keep this tab open."));
+    writes.current = writes.current.then(async () => { await saveConversation(identity, saved); }).catch(() => setError("CourseRadar couldn't save this conversation. Keep this tab open."));
   }, [items, threadId, memoryReady, health?.instance_id]);
   useEffect(() => { if (open) input.current?.focus(); }, [open]);
   useEffect(() => {
@@ -271,7 +271,7 @@ export function ChatWidget() {
     if (active.isWhatIf) {
       result = failure("What-if Major is read-only. Exit What-if before applying plan changes.");
     } else if (snapshot.current.revision !== action.expected_revision || active.program !== action.program_id || identity?.namespace !== session.current?.namespace) {
-      result = failure("The page or plan changed while the agent was working. No action was applied; send the request again.");
+      result = failure("The page or plan changed while the assistant was working. No action was applied; send the request again.");
     } else {
       try {
         const saved = await active.planningStore.agentAction(action, true);
@@ -429,15 +429,14 @@ export function ChatWidget() {
                 : <p className="cr-chat-working" role="status"><span className="cr-chat-loader" aria-hidden="true"><svg viewBox="0 0 100 100"><g><ellipse cx="50" cy="50" rx="37" ry="37" transform="rotate(45 50 50)"/><ellipse cx="50" cy="50" rx="37" ry="37" transform="rotate(-45 50 50)"/></g></svg></span><span className="cr-chat-working-text">{request.events.at(-1)?.detail || working(request.status)}</span></p>}
               {!!request.citations?.length && <details className="cr-chat-source-details"><summary>Source details</summary><ul className="cr-chat-sources" aria-label="Answer sources">{request.citations.filter(source => /^https:\/\//i.test(source.url)).map(source => <li key={`${source.evidence_id}-${source.url}`}><a href={source.url} target="_blank" rel="noreferrer">{source.title || "Source"}</a>{source.fetched_at && <small> · {new Date(source.fetched_at).toLocaleString()}</small>}</li>)}</ul></details>}
               {!!request.web_handoff?.citations.length && <ul className="cr-chat-sources" aria-label="Official sources">{request.web_handoff.citations.map(source => <li key={source.source_id}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a></li>)}</ul>}
-              {request.events.length > 0 && <details className="cr-chat-run"><summary>Run details · {request.events.length} events</summary><ol>{request.events.map((entry, i) => <li key={i}><strong>{entry.node}</strong><span>{entry.detail}</span></li>)}</ol></details>}
             </div>
           </div>)}
           <ChatSectionChoice />
           {schedule.choiceNotice && <p className="cr-chat-choice-notice" role="status">{schedule.choiceNotice}</p>}
-          {error && <div className="cr-chat-error"><p role="alert">{error}</p><button type="button" onClick={() => { void checkConnection(); }}>Check connection</button><button type="button" onClick={newConversation}>New conversation</button></div>}
+          {error && <div className="cr-chat-error"><p role="alert">{error}</p><button type="button" onClick={() => { void checkConnection(); }}>Retry</button><button type="button" onClick={newConversation}>New conversation</button></div>}
           <div ref={end}/>
         </div>
-        <p className="cr-chat-preview-note">{pending ? `${pending} request${pending === 1 ? "" : "s"} in progress. ` : ""}{health ? user ? "Personal plan saved to your account. Verify official requirements." : "Guest plan is temporary in this tab. Sign in for a saved account plan." : "Assistant offline. Check the connection to continue."}</p>
+        <p className="cr-chat-preview-note">{pending ? `${pending} request${pending === 1 ? "" : "s"} in progress. ` : ""}{health ? user ? "Personal plan saved to your account. Verify official requirements." : "Guest plan is temporary in this tab. Sign in for a saved account plan." : "Assistant unavailable. Try again in a moment."}</p>
       </section>
       {!companion && <form className="cr-chat-composer" onSubmit={event => { event.preventDefault(); void sendMessage(query); }}>
         <label className="cr-chat-sr-only" htmlFor="cr-chat-message">Message Course Radar</label>

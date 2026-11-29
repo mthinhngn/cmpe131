@@ -16,7 +16,6 @@
 .workspace.workspace-explorer[class] .workspace-header nav a { height: 68px; padding: 0 13px; font: 400 14px/1.55 ExplorerInter,system-ui,sans-serif; color: var(--sg-faint); letter-spacing: normal; border: 0; }
 .workspace.workspace-explorer[class] .workspace-header nav a.active { color: var(--sg-ink); }
 .workspace.workspace-explorer[class] .workspace-header nav a.active::after { content: ""; display: block; position: absolute; left: 13px; right: 13px; bottom: -1px; height: 2px; background: var(--sg-sand); }
-.workspace-explorer[class] .workspace-header .course-radar-brand { font-size: 15px; }
 .workspace.workspace-explorer[class] .workspace-content { width: min(1440px, calc(100% - 48px)); max-width: none; padding: 0; margin: 0 auto; }
 .workspace-explorer[class] .cx-page { width: 100%; max-width: none; padding: 0; margin: 0; font: inherit; }
 .workspace-explorer[class] .cx-page :is(button,input,select) { font-family: inherit; }

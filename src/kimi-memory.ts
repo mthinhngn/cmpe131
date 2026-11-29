@@ -10,7 +10,7 @@ function open(): Promise<IDBDatabase> {
     request.onupgradeneeded = () => { request.result.createObjectStore("conversations"); request.result.createObjectStore("receipts"); };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => { database = undefined; reject(request.error); };
-    request.onblocked = () => { database = undefined; reject(Error("Kimi storage is blocked by another tab.")); };
+    request.onblocked = () => { database = undefined; reject(Error("Conversation storage is temporarily unavailable in another tab.")); };
   });
 }
 
@@ -21,7 +21,7 @@ async function transaction<T>(store: string, mode: IDBTransactionMode, operation
     const request = operation(tx.objectStore(store));
     tx.oncomplete = () => resolve(request.result);
     tx.onerror = () => reject(tx.error ?? request.error);
-    tx.onabort = () => reject(tx.error ?? Error("Kimi storage transaction was interrupted."));
+    tx.onabort = () => reject(tx.error ?? Error("Conversation storage was interrupted."));
   });
 }
 
@@ -48,7 +48,7 @@ export async function reserveAction(session: AgentSession, actionId: string): Pr
 
 export function restoredItems(items: ConversationItem[], sameInstance: boolean): ConversationItem[] {
   return items.map(item => sameInstance || ["completed", "failed"].includes(item.request.status) ? item : {
-    ...item, request: { ...item.request, status: "failed", action: null, reply: "This request was interrupted by a service restart. Its outcome is unconfirmed. Check your current plan before sending a new request." }
+    ...item, request: { ...item.request, status: "failed", action: null, reply: "This request was interrupted before CourseRadar could confirm the result. Check your current plan before sending it again." }
   });
 }
 

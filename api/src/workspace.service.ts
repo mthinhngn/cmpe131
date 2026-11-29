@@ -75,7 +75,7 @@ export class WorkspaceService {
     try { return await run(); } catch (error) {
       if (error instanceof HttpException) throw error;
       if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2034", "P2002"].includes(error.code)) throw new ConflictException("Concurrent operation. Reload the saved workspace before retrying.");
-      throw new ServiceUnavailableException("PostgreSQL could not confirm this operation. No temporary plan was saved. Retry the same operation or reload to check its saved status.");
+      throw new ServiceUnavailableException("CourseRadar couldn't confirm this save. Retry the change or reload to check whether it was saved.");
     }
   }
   // Catalog data only changes on import, so reuse each composed catalog briefly instead of re-querying on every save.
@@ -260,7 +260,7 @@ export class WorkspaceService {
             try {
               if (command.kind === "syncPlan") {
                 syncPlan(store, a, calendar, sections, startingSemester?.trim().toLowerCase().replace(/\s+/, "-"), (kind, payload) => applyManual(store, kind, payload, catalogs));
-                result = { status: "success", message: a.term ? `Saved Planner and Schedule for ${a.term}.` : "Saved to PostgreSQL." };
+                result = { status: "success", message: a.term ? `Saved Planner and Schedule for ${a.term}.` : "Saved." };
               } else applyManual(store, command.kind, a, catalogs, sections, startingSemester?.trim().toLowerCase().replace(/\s+/, "-"));
             } catch (error) { if (error instanceof HttpException) throw error; fail(error instanceof Error ? error.message : "Invalid planning action."); }
           }
