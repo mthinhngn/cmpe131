@@ -33,6 +33,7 @@
 .workspace .roadmap-course-detail .prerequisite-list div { position:relative; display:grid; grid-template-columns:76px 1fr; gap:2px 14px; padding:14px 0 14px 16px; border:0; border-radius:0; background:#fff; }
 .workspace .roadmap-course-detail .prerequisite-list div:before { content:''; position:absolute; top:20px; left:0; width:5px; height:5px; border:1px solid #478365; border-radius:50%; }
 .workspace .roadmap-course-detail .prerequisite-list div + div { border-top:1px solid #e6ece5; }
+.workspace .roadmap-course-detail .prerequisite-course-link { grid-column:1/-1; grid-template-columns:76px minmax(0,1fr); gap:2px 14px; align-items:start; }
 .workspace .roadmap-course-detail .prerequisite-list strong { color:var(--cr-teal); font:500 12px/1.5 Inter,Arial,sans-serif; }
 .workspace .roadmap-course-detail .prerequisite-list span { color:#2f4937; font-size:12px; line-height:1.5; }
 .workspace .roadmap-course-detail .prerequisite-list small { grid-column:2; color:#6a7c6e; font-size:10px; }
