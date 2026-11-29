@@ -16,7 +16,7 @@ import { ExplorerPanels, type ExplorerView } from "./ExplorerPanels";
 import { dayLabel, detectTimeConflicts, formatMinute, parseMeeting } from "./schedule";
 import type { Course, CourseOffering } from "./types";
 import { CourseFilterControls } from "./CourseFilterPanel";
-import { DEFAULT_FILTERS, filterGroups, hasSectionFilters, indexSections, readCourseFilters, selectFilteredCourses, subjectFor, writeCourseFilters, type CourseFilters } from "./courseFilters";
+import { DEFAULT_FILTERS, filterGroups, hasSectionFilters, indexSections, readCourseFilters, selectFilteredCourses, subjectFor, writeCourseFilters, type CourseFilters, type CourseProgressStatus } from "./courseFilters";
 
 const SEARCH_PAGE_SIZE = 30;
 const INITIAL_COURSE_COUNT = 8;
@@ -77,7 +77,8 @@ export function Courses() {
   })), [expandedCourse, offeringsByCode, selectedOfferings]);
   const sectionIndex = useMemo(() => indexSections(termOfferings), [termOfferings]);
   const courseText = useMemo(() => new Map(allCourses.map(course => [course.id, `${course.code} ${course.title}`.toLowerCase()])), [allCourses]);
-  const filterContext = useMemo(() => ({ degreeIds: new Set(catalog.courses.map(course => course.id)), scheduledCodes, sections: sectionIndex, courseText }), [catalog.courses, scheduledCodes, sectionIndex, courseText]);
+  const progressById = useMemo(() => new Map<string, CourseProgressStatus>(allCourses.map(course => [course.id, takenCourseIds.has(course.id) ? "completed" : plans[course.id]?.status ?? "not-planned"])), [allCourses, takenCourseIds, plans]);
+  const filterContext = useMemo(() => ({ degreeIds: new Set(catalog.courses.map(course => course.id)), scheduledCodes, progressById, sections: sectionIndex, courseText }), [catalog.courses, scheduledCodes, progressById, sectionIndex, courseText]);
   const subjects = useMemo(() => [...new Set(allCourses.map(course => subjectFor(course.code)))].sort(), [allCourses]);
   const components = useMemo(() => [...new Set(termOfferings.map(o => o.component.toUpperCase() || "UNLISTED"))].sort(), [termOfferings]);
   const instructors = useMemo(() => [...new Set(termOfferings.flatMap(o => o.instructors))].sort(), [termOfferings]);

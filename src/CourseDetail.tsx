@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowLeft } from "@phosphor-icons/react/dist/csr/ArrowLeft";
 import { ArrowSquareOut } from "@phosphor-icons/react/dist/csr/ArrowSquareOut";
 import { BookOpen } from "@phosphor-icons/react/dist/csr/BookOpen";
 import { CalendarBlank } from "@phosphor-icons/react/dist/csr/CalendarBlank";
@@ -17,11 +18,28 @@ import { useSchedule } from "./ScheduleContext";
 import { scheduleSourceDate, termName } from "./scheduleTerms";
 import { ProfessorReviewLink } from "./ProfessorReviewLink";
 
-export function CourseDetail({ course, onClose, variant, animateEntry = true }: { course: Course; onClose: () => void; variant?: "roadmap"; animateEntry?: boolean }) {
+export function CourseDetail({ course: initialCourse, onClose, variant, animateEntry = true }: { course: Course; onClose: () => void; variant?: "roadmap"; animateEntry?: boolean }) {
   const isRoadmap = variant === "roadmap";
-  const { catalog, courseById, takenCourseIds, toggleTakenCourse, plans, setPlan, removePlan, termOrder, startingTerm } = useCatalog();
+  const { catalog, courseById, takenCourseIds, toggleTakenCourse, plans, setPlan, removePlan, termOrder, startingTerm, storageStatus } = useCatalog();
   const { isSelected, hasSelectedComponent, selectOffering, removeOffering, offerings: importedOfferings, termLabel, activeTerm, terms, setActiveTerm, sectionData, sectionStatus, pending } = useSchedule();
   const dialog = useRef<HTMLElement>(null);
+  const [courseTrail, setCourseTrail] = useState<Course[]>([initialCourse]);
+  const course = courseTrail[courseTrail.length - 1];
+  useEffect(() => { setCourseTrail([initialCourse]); }, [initialCourse]);
+  const inspectRelatedCourse = (nextCourse: Course) => {
+    if (nextCourse.id === course.id) return;
+    setCourseTrail(current => [...current, nextCourse]);
+    setSectionFeedback(null);
+    requestAnimationFrame(() => {
+      dialog.current?.querySelector<HTMLElement>(".drawer-content")?.scrollTo({ top: 0 });
+      dialog.current?.querySelector<HTMLButtonElement>(".detail-course-back")?.focus({ preventScroll: true });
+    });
+  };
+  const showPreviousCourse = () => {
+    setCourseTrail(current => current.length > 1 ? current.slice(0, -1) : current);
+    setSectionFeedback(null);
+    requestAnimationFrame(() => dialog.current?.querySelector<HTMLElement>(".drawer-content")?.scrollTo({ top: 0 }));
+  };
   const handingOff = useRef(false);
   const sectionLock = useRef(false);
   const [changingSection, setChangingSection] = useState<string | null>(null);
@@ -113,12 +131,17 @@ export function CourseDetail({ course, onClose, variant, animateEntry = true }: 
   const listedCount = offerings.filter(o => o.listed !== false).length;
   const sourceDate = sectionData?.sourceUpdatedOn;
   const scheduleUrl = sectionData?.sourceUrl ?? (activeTerm === catalog.currentTerm.id ? catalog.currentTerm.sourceUrl : undefined);
+  const persistenceMessage = storageStatus === "saving"
+    ? "Saving plan and completion changes… Planning does not enroll you."
+    : storageStatus === "error"
+      ? "Planning changes are not saved while the workspace has an error. Retry the workspace save before leaving this page."
+      : "Plan and completion changes are saved to your planning workspace. Planning does not enroll you.";
 
   return (
     <div className={`drawer-layer${isRoadmap ? " roadmap-detail-layer" : ""}`} data-closing={closing || undefined} data-motion={animateEntry ? "pointer" : "keyboard"} role="presentation" onMouseDown={(event) => event.target === event.currentTarget && dismiss()}>
       <aside ref={dialog} className={`detail-drawer${isRoadmap ? " roadmap-course-detail" : ""}`} role="dialog" aria-modal="true" aria-labelledby="course-title">
         <header className="drawer-header">
-          <div className="drawer-title"><span className="course-code">{course.code}</span><h2 id="course-title">{course.title}</h2></div>
+          <div className="drawer-title">{courseTrail.length > 1 && <button className="detail-course-back" type="button" onClick={showPreviousCourse}><ArrowLeft size={14} />Back to {courseTrail[courseTrail.length - 2].code}</button>}<span className="course-code">{course.code}</span><h2 id="course-title">{course.title}</h2></div>
           <button className="icon-button" onClick={(event) => { if (event.detail === 0) onClose(); else dismiss(); }} aria-label="Close course details"><X size={20} /></button>
           {isRoadmap && <div className="detail-summary"><span><strong>{course.unitsText === "" ? "TBA" : course.unitsText ?? course.units}</strong> {course.units === 1 ? "unit" : "units"}</span>{course.recommendedSemester > 0 && <span>Recommended <strong>Semester {course.recommendedSemester}</strong></span>}<a href={course.sourceUrl} target="_blank" rel="noreferrer">SJSU source <ArrowSquareOut size={13}/></a></div>}
         </header>
@@ -135,7 +158,7 @@ export function CourseDetail({ course, onClose, variant, animateEntry = true }: 
           <section className="plan-controls" aria-label="Plan this course">
             <label>Plan semester<select value={plans[course.id]?.semester ?? ""} onChange={event => { if (event.target.value) setPlan(course.id, parseSlot(event.target.value), plans[course.id]?.status); else removePlan(course.id); }}><option value="">Not planned</option>{termOrder.map(slot => <option key={slot} value={slot}>{slotLabel(slot)}</option>)}</select></label>
             {plans[course.id] && <label>Course status<select value={plans[course.id].status} onChange={event => setPlan(course.id, plans[course.id].semester, event.target.value as "planned" | "in-progress")}><option value="planned">Planned</option><option value="in-progress">In progress</option></select></label>}
-            {!isRoadmap && <p>Draft changes reset on refresh. Planning does not enroll you.</p>}
+            {!isRoadmap && <p>{persistenceMessage}</p>}
           </section>
           {!isRoadmap && <><div className="course-facts">
             <span><BookOpen size={17} />{course.units} {course.units === 1 ? "unit" : "units"}</span>
@@ -148,13 +171,13 @@ export function CourseDetail({ course, onClose, variant, animateEntry = true }: 
             {prerequisites.length ? (
               <div className="prerequisite-list">
                 {prerequisites.map((item) => (
-                  <div key={item.id}><strong>{item.code}</strong><span>{item.title}</span>{isRoadmap && <small>{takenCourseIds.has(item.id) ? "Completed" : "Recorded prerequisite"}</small>}</div>
+                  <div key={item.id}><button type="button" className="prerequisite-course-link" onClick={() => inspectRelatedCourse(item)} aria-label={`Open ${item.code} course details`}><strong>{item.code}</strong><span>{item.title}</span></button>{isRoadmap && <small>{takenCourseIds.has(item.id) ? "Completed" : "Recorded prerequisite"}</small>}</div>
                 ))}
               </div>
             ) : <div className="no-prerequisite"><CheckCircle size={19} weight="fill" />No roadmap course prerequisite recorded.</div>}
             {course.prerequisiteText && <p>{course.prerequisiteText}</p>}
           </section>
-          {corequisites.length > 0 && <section className="prerequisite-section"><h3>Corequisites</h3><div className="prerequisite-list">{corequisites.map((item) => <div key={item.id}><strong>{item.code}</strong><span>{item.title}</span></div>)}</div></section>}
+          {corequisites.length > 0 && <section className="prerequisite-section"><h3>Corequisites</h3><div className="prerequisite-list">{corequisites.map((item) => <div key={item.id}><button type="button" className="prerequisite-course-link" onClick={() => inspectRelatedCourse(item)} aria-label={`Open ${item.code} course details`}><strong>{item.code}</strong><span>{item.title}</span></button></div>)}</div></section>}
           <section className="offerings-section">
             {isRoadmap && <div className="detail-section-heading"><h3>Listed sections</h3><span>{hasTermData ? `${listedCount} ${listedCount === 1 ? "section" : "sections"}` : "Data unavailable"}</span></div>}
             <header className="offerings-header">
@@ -218,7 +241,7 @@ export function CourseDetail({ course, onClose, variant, animateEntry = true }: 
           </section>
         </div>
         <footer className="drawer-footer">
-          {isRoadmap && <span className="detail-draft-note">Draft changes reset on refresh. Planning does not enroll you.</span>}
+          {isRoadmap && <span className="detail-draft-note">{persistenceMessage}</span>}
           {hasTermData && scheduleUrl ? <a href={scheduleUrl} target="_blank" rel="noreferrer">Open {termLabel} schedule <ArrowSquareOut size={16} /></a> : <a href={course.sourceUrl} target="_blank" rel="noreferrer">Open course catalog <ArrowSquareOut size={16} /></a>}
         </footer>
       </aside>

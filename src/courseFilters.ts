@@ -1,8 +1,11 @@
 import { parseMeeting, type MeetingDay, type ParsedMeeting } from "./schedule.ts";
 import type { Course, CourseOffering } from "./types.ts";
 
+export type CourseProgressStatus = "completed" | "in-progress" | "planned" | "not-planned";
+
 export type CourseFilters = {
   scope: "all" | "degree" | "scheduled";
+  progress: "any" | CourseProgressStatus;
   subjects: string[];
   offered: boolean;
   availability: "any" | "open" | "full" | "unknown";
@@ -18,7 +21,7 @@ export type CourseFilters = {
   components: string[];
   year: "any" | "early" | "late";
 };
-export const DEFAULT_FILTERS: CourseFilters = { scope: "all", subjects: [], offered: false, availability: "any", modes: [], days: [], after: "", before: "", meeting: "any", includeUnknown: false, minUnits: "", maxUnits: "", instructor: "", components: [], year: "any" };
+export const DEFAULT_FILTERS: CourseFilters = { scope: "all", progress: "any", subjects: [], offered: false, availability: "any", modes: [], days: [], after: "", before: "", meeting: "any", includeUnknown: false, minUnits: "", maxUnits: "", instructor: "", components: [], year: "any" };
 const keys = Object.keys(DEFAULT_FILTERS) as (keyof CourseFilters)[];
 const oneOf = <T extends string>(value: string | null, values: readonly T[], fallback: T): T => values.includes(value as T) ? value as T : fallback;
 const values = (p: URLSearchParams, key: string) => [...new Set((p.get(key) ?? "").split(",").map(v => v.trim().toUpperCase()).filter(Boolean))];
@@ -28,6 +31,7 @@ export function readCourseFilters(p: URLSearchParams): CourseFilters {
   const legacy = p.get("status");
   return {
     scope: oneOf(p.get("scope"), ["all", "degree", "scheduled"], legacy === "scheduled" ? "scheduled" : "all"),
+    progress: oneOf(p.get("progress"), ["any", "completed", "in-progress", "planned", "not-planned"], "any"),
     subjects: values(p, "subjects").filter(v => /^[A-Z0-9 &-]{1,24}$/.test(v)),
     offered: p.get("offered") === "1",
     availability: oneOf(p.get("availability"), ["any", "open", "full", "unknown"], legacy === "open" ? "open" : "any"),
@@ -105,7 +109,7 @@ export function unitRange(course: Course): [number, number] | null {
   const min = Number(match[1]), max = Number(match[2] ?? match[1]);
   return min <= max ? [min, max] : null;
 }
-export type FilterContext = { degreeIds: Set<string>; scheduledCodes: Set<string>; sections: Map<string, IndexedSection[]>; courseText: Map<string, string> };
+export type FilterContext = { degreeIds: Set<string>; scheduledCodes: Set<string>; progressById: Map<string, CourseProgressStatus>; sections: Map<string, IndexedSection[]>; courseText: Map<string, string> };
 export function selectFilteredCourses(courses: Course[], query: string, f: CourseFilters, context: FilterContext) {
   const matches: Course[] = [];
   const matchingSections = new Map<string, CourseOffering[]>();
@@ -115,6 +119,7 @@ export function selectFilteredCourses(courses: Course[], query: string, f: Cours
   const sectionFilters = hasSectionFilters(f);
   for (const course of courses) {
     if (f.scope === "degree" && !context.degreeIds.has(course.id) || f.scope === "scheduled" && !context.scheduledCodes.has(course.code)) continue;
+    if (f.progress !== "any" && (context.progressById.get(course.id) ?? "not-planned") !== f.progress) continue;
     if (f.subjects.length && !f.subjects.includes(subjectFor(course.code))) continue;
     if (f.year === "early" && !(course.recommendedSemester > 0 && course.recommendedSemester <= 4) || f.year === "late" && course.recommendedSemester <= 4) continue;
     if (f.minUnits || f.maxUnits) {
@@ -133,6 +138,7 @@ export function filterGroups(f: CourseFilters): { key: keyof CourseFilters; labe
   const groups: { key: keyof CourseFilters; label: string }[] = [];
   const add = (key: keyof CourseFilters, label: string) => groups.push({ key, label });
   if (f.scope !== "all") add("scope", f.scope === "degree" ? "My degree" : "In your week");
+  if (f.progress !== "any") add("progress", { completed: "Completed", "in-progress": "In progress", planned: "Planned", "not-planned": "Not planned" }[f.progress]);
   if (f.subjects.length) add("subjects", f.subjects.join(", "));
   if (f.offered) add("offered", "Offered this term");
   if (f.availability !== "any") add("availability", { open: "Open seats", full: "No open seats", unknown: "Seats not listed" }[f.availability]);

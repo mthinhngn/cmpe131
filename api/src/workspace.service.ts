@@ -221,7 +221,7 @@ export class WorkspaceService {
         const before = workspace.state as unknown as State;
         const store = new PlanningStore(before.program, before.catalog); store.restore(structuredClone(before));
         const a = command.args;
-        let result: ActionResult = { status: "success", message: "Saved to PostgreSQL." };
+        let result: ActionResult = { status: "success", message: "Saved." };
         if (command.kind === "importLegacy") {
           if (workspace.version !== 0 || before.revision !== 0) throw new ConflictException("Legacy browser data can only initialize an empty workspace.");
           if (!["computer-engineering", "software-engineering"].includes(a.program) || !Array.isArray(a.completed) || a.completed.length > 1000 || a.completed.some((id: unknown) => typeof id !== "string" || !Object.values(catalogs).some(c => c.courses.some(course => course.id === id) || c.requirementGroups.some(group => group.items.some(item => item.id === id && item.type === "placeholder")))) || !object(a.schedules)) fail("Existing browser draft contains invalid catalog references. Original browser data has not been changed.");
