@@ -20,6 +20,20 @@ function controller() {
           { id: "database-item-id", sourceKey: "programming", itemType: "COURSE", courseVersionId: "database-version-id", recommendedSemester: 1 },
           { id: "database-choice-id", sourceKey: "elective", itemType: "PLACEHOLDER", label: "Elective", description: "3 units" },
         ] }],
+        courseEligibility: [{
+          id: 1,
+          catalogVersionId: "test-catalog-version",
+          requirementKey: "technical-electives",
+          courseId: where.slug === "software-engineering" ? "CS 156" : "CMPE 132",
+          sourceKind: "department_list",
+          sourceUrl: "https://catalog.sjsu.edu/",
+          checkedOn: new Date("2026-09-09"),
+          termId: "",
+          sectionNumbers: [],
+          topic: "",
+          conditionText: "",
+          course: { code: where.slug === "software-engineering" ? "CS 156" : "CMPE 132" },
+        }],
       }],
     }) },
     term: { findMany: async () => [{ id: "fall-2026" }], findUnique: async () => ({ id: "fall-2026", name: "Fall 2026", sourceUrl: "https://www.sjsu.edu/classes/", fetchedAt: new Date("2026-09-09"), sections: [
@@ -82,6 +96,8 @@ test("combined programs remap shared courses, keep choices and assign added-cour
   assert.equal(combined.selectedPrograms!.length, 2);
   assert.equal(combined.requirementGroups.length, 2);
   assert.equal(combined.requirementGroups[1].items.length, 2, "shared named course appears once");
+  assert.equal(combined.requirementGroups[1].title, "Music Minor · Semester 1");
+  assert.match(combined.requirementGroups[1].description, /shared or double-counted credit/i);
   const course = combined.courses.find(c => c.code === "MUSC 10A")!;
   assert.equal(course.id, "MUSC 10A", "uses primary workspace identity");
   assert.equal(course.recommendedSemester, 2);

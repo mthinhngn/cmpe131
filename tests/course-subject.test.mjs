@@ -20,13 +20,13 @@ test("unlisted outside-roadmap courses are university electives regardless of su
   assert.equal(courseSubject("MATH 31", true), "math");
 });
 
-test("technical electives use the department list for the active major, with core-course priority", () => {
-  assert.equal(courseSubject("CMPE 132", false, "computer-engineering"), "technical");
-  assert.equal(courseSubject("CMPE 132", false, "software-engineering"), "university");
-  assert.equal(courseSubject("CS 156", false, "software-engineering"), "technical");
-  assert.equal(courseSubject("CS 156", false, "computer-engineering"), "university");
-  assert.equal(courseSubject("CMPE 132", true, "software-engineering"), "major");
-  assert.equal(courseSubject("CMPE 146", false), "university");
-  assert.equal(courseSubject("CMPE 180", false), "university");
-  assert.equal(subjectTone("CMPE 132", false)["--c"], "var(--s-technical)");
+test("technical-elective-looking courses use the outside-roadmap fallback until catalog metadata classifies them", () => {
+  for (const code of ["CMPE 132", "CS 156", "CMPE 146", "CMPE 180"]) {
+    assert.equal(courseSubject(code, false), "university");
+    assert.equal(subjectTone(code, false)["--c"], "var(--s-university)");
+  }
+
+  // Core roadmap membership still takes priority in this fallback. Program-specific
+  // technical-elective classification comes from catalog plannerCategory metadata.
+  assert.equal(courseSubject("CMPE 132", true), "major");
 });

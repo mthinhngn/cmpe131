@@ -17,6 +17,7 @@ import type { Course, CourseOffering } from "./types";
 import { useSchedule } from "./ScheduleContext";
 import { scheduleSourceDate, termName } from "./scheduleTerms";
 import { ProfessorReviewLink } from "./ProfessorReviewLink";
+import { CourseFeedback } from "./CourseFeedback";
 
 export function CourseDetail({ course: initialCourse, onClose, variant, animateEntry = true }: { course: Course; onClose: () => void; variant?: "roadmap"; animateEntry?: boolean }) {
   const isRoadmap = variant === "roadmap";
@@ -38,7 +39,10 @@ export function CourseDetail({ course: initialCourse, onClose, variant, animateE
   const showPreviousCourse = () => {
     setCourseTrail(current => current.length > 1 ? current.slice(0, -1) : current);
     setSectionFeedback(null);
-    requestAnimationFrame(() => dialog.current?.querySelector<HTMLElement>(".drawer-content")?.scrollTo({ top: 0 }));
+    requestAnimationFrame(() => {
+      dialog.current?.querySelector<HTMLElement>(".drawer-content")?.scrollTo({ top: 0 });
+      dialog.current?.querySelector<HTMLButtonElement>(".detail-course-back, .drawer-header .icon-button")?.focus({ preventScroll: true });
+    });
   };
   const handingOff = useRef(false);
   const sectionLock = useRef(false);
@@ -178,6 +182,7 @@ export function CourseDetail({ course: initialCourse, onClose, variant, animateE
             {course.prerequisiteText && <p>{course.prerequisiteText}</p>}
           </section>
           {corequisites.length > 0 && <section className="prerequisite-section"><h3>Corequisites</h3><div className="prerequisite-list">{corequisites.map((item) => <div key={item.id}><button type="button" className="prerequisite-course-link" onClick={() => inspectRelatedCourse(item)} aria-label={`Open ${item.code} course details`}><strong>{item.code}</strong><span>{item.title}</span></button></div>)}</div></section>}
+          <CourseFeedback key={course.id} courseCode={course.code} />
           <section className="offerings-section">
             {isRoadmap && <div className="detail-section-heading"><h3>Listed sections</h3><span>{hasTermData ? `${listedCount} ${listedCount === 1 ? "section" : "sections"}` : "Data unavailable"}</span></div>}
             <header className="offerings-header">

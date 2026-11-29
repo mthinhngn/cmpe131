@@ -1,4 +1,5 @@
 import { ProductPageHeading } from "./ProductPageHeading";
+import { ProgramRequirements } from "./ProgramRequirements";
 import { slotLabel, parseSlot, derivedTermSlots, type PlanSlot } from "./academicProfile";
 import { ProductHeader } from "./ProductHeader";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
@@ -195,6 +196,7 @@ export default function SemesterPlanner() {
       <ProductPageHeading title="Planner">
         {programUrl && <a className="pb-ghost" href={programUrl} target="_blank" rel="noreferrer">Official program page <ArrowUpRight size={14} aria-hidden="true" /></a>}
       </ProductPageHeading>
+      <ProgramRequirements />
       {error && <p className="pb-error" role="alert">{error}</p>}
       <section className="pb-chart" aria-label="Semester workload overview" aria-busy={busy}>
         <div className="pb-chart-head"><h2><Layers size={16}/>Units per semester</h2><div className="pb-legend">{subjects.map(s => <span key={s.key}><i style={{ background: `var(--s-${s.key})` }}/>{s.label}</span>)}<span><i className="pb-done-key"/>Completed</span></div></div>
