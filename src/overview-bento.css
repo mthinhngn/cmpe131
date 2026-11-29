@@ -148,6 +148,18 @@
 .bo-page[data-num="accent"] :is(.bo-big, .bo-ring .c b) { color: var(--acc); }
 .bo-page[data-num="accent"] .bo-big .g { color: color-mix(in srgb, var(--acc) 55%, white); }
 .bo-sub { margin: 0 0 16px; color: var(--soft); font-size: calc(14px * var(--fs)); }
+.bo-schedule-summary { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.bo-schedule-title { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 5px; color: var(--soft); font-size: calc(12px * var(--fs)); }
+.bo-schedule-title strong { color: var(--ink); font-weight: 600; }
+.bo-schedule-summary ul { list-style: none; display: grid; gap: 5px; margin: 0; padding: 0; }
+.bo-schedule-summary li { display: grid; grid-template-columns: minmax(72px, auto) 1fr; gap: 10px; align-items: baseline; }
+.bo-schedule-summary li > b { font: 600 calc(12.5px * var(--fs)) var(--display); letter-spacing: -0.01em; }
+.bo-schedule-summary li > span { display: flex; flex-wrap: wrap; gap: 2px 6px; min-width: 0; }
+.bo-schedule-summary small { color: var(--soft); font-size: calc(12px * var(--fs)); }
+.bo-schedule-summary small em { color: var(--faint); font-style: normal; font-size: 0.9em; text-transform: uppercase; }
+.bo-schedule-summary small i { font-style: normal; color: var(--faint); }
+.bo-schedule-summary > p { margin: 0; color: var(--soft); font-size: calc(12.5px * var(--fs)); }
+.bo-schedule-summary > p a { border-bottom: 1px solid currentColor; }
 .bo-now-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .bo-ncard { display: grid; gap: 6px; padding: 13px 14px; border: 1px solid transparent; border-radius: calc(var(--radius) * 0.72); background: color-mix(in srgb, var(--c) var(--card-tint), white); text-align: left; cursor: pointer; transform-style: preserve-3d; will-change: transform; transition: transform calc(700ms * var(--spd)) var(--heavy), box-shadow var(--t-med) var(--heavy), border-color calc(400ms * var(--spd)) var(--heavy); }
 .bo-ncard .nt { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -168,6 +180,9 @@
 .bo-page:is([data-hero="ink"], [data-hero="accent"]) .bo-term .bo-ncard { background: color-mix(in srgb, var(--c) 30%, rgba(255, 255, 255, 0.06)); }
 .bo-page:is([data-hero="ink"], [data-hero="accent"]) .bo-term .bo-ncard :is(.t, .tag, small) { color: rgba(255, 255, 255, 0.78); }
 .bo-page:is([data-hero="ink"], [data-hero="accent"]) .bo-term .bo-ncard .bo-live { color: #fff; }
+.bo-page:is([data-hero="ink"], [data-hero="accent"]) .bo-schedule-summary { border-top-color: rgba(255, 255, 255, 0.2); }
+.bo-page:is([data-hero="ink"], [data-hero="accent"]) .bo-schedule-summary :is(.bo-schedule-title, small, p, small em, small i) { color: rgba(255, 255, 255, 0.72); }
+.bo-page:is([data-hero="ink"], [data-hero="accent"]) .bo-schedule-summary :is(.bo-schedule-title strong, li > b) { color: #fff; }
 .bo-page[data-hero="flat"] .bo-term { background: var(--tile-bg); }
 
 /* ---------- ring ---------- */
@@ -181,7 +196,7 @@
 .bo-ring .c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; animation: bo-fade calc(900ms * var(--spd)) var(--heavy) calc(700ms * var(--spd)) both; }
 .bo-ring .c b { font: var(--h-weight) calc(var(--ring-size) * 0.135)/1 var(--display); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
 .bo-ring .c b small { font-size: 0.5em; color: var(--gray); }
-.bo-ring .c > span { margin-top: 4px; font-size: calc(12px * var(--fs)); color: var(--faint); }
+.bo-ring .c > span { max-width: calc(var(--ring-size) * 0.58); justify-self: center; margin-top: 4px; font-size: calc(12px * var(--fs)); line-height: 1.35; text-wrap: balance; color: var(--faint); }
 @keyframes bo-fade { from { opacity: 0; transform: translateY(8px); } }
 .bo-slist { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .bo-slist li { width: 100%; display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; align-items: center; padding: 6px 8px; border: 0; border-radius: 7px; background: none; text-align: left; font-size: calc(13.5px * var(--fs)); cursor: pointer; transition: background-color calc(380ms * var(--spd)) var(--heavy), opacity calc(380ms * var(--spd)) var(--heavy); }
@@ -288,4 +303,8 @@
 .bo-catalog-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; color: var(--soft); font-size: 13px; }
 
 @media (max-width: 1080px) { .bo-page .bo-tile { grid-column: span 12; } }
-@media (max-width: 620px) { .bo-now-grid { grid-template-columns: 1fr; } .bo-ringbox { grid-template-columns: 1fr; justify-items: center; } .bo-slist { width: 100%; } .hide-s { display: none; } }
+@media (max-width: 620px) { .bo-now-grid { grid-template-columns: 1fr; } .bo-schedule-summary li { grid-template-columns: 1fr; gap: 1px; } .bo-ringbox { grid-template-columns: 1fr; justify-items: center; } .bo-slist { width: 100%; } .hide-s { display: none; } }
+.bo-schedule-professor { display: inline-block; margin-left: 7px; color: var(--ink); font-weight: 550; }
+.bo-schedule-professor::before { content: "Instructor: "; color: var(--faint); font-weight: 450; }
+.bo-page:is([data-hero="ink"], [data-hero="accent"]) .bo-schedule-professor { color: #fff; }
+.bo-page:is([data-hero="ink"], [data-hero="accent"]) .bo-schedule-professor::before { color: rgba(255, 255, 255, 0.6); }

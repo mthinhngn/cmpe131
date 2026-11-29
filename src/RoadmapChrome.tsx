@@ -38,7 +38,7 @@ const programs = [
   { id: "software-engineering", label: "Software Engineering" },
 ];
 
-export type RoadmapProgress = { completed: number; required: number; percent: number; completedUnits: number; coreUnits: number };
+export type RoadmapProgress = { completed: number; required: number; percent: number; completedUnits: number; requiredUnits: number; coreUnits: number };
 export type SemesterStat = { term: string; count: number; credits: number; done: number };
 
 export function RoadmapContext({ program, onProgramChange, edition, progress }: {
@@ -56,10 +56,10 @@ export function RoadmapContext({ program, onProgramChange, edition, progress }: 
       <p className="rv-title" key={current.id}>{current.label} <span>roadmap</span></p>
     </div>
     <div className="rv-context-meta">
-      <div className="rv-stat" aria-label={`${progress.completed} of ${progress.required} core courses completed`}>
+      <div className="rv-stat" aria-label={`${progress.completedUnits} of ${progress.requiredUnits} required major units completed`}>
         <span className="rv-stat-value" key={progress.percent}>{progress.percent}%</span>
         <span className="rv-stat-meter" aria-hidden="true"><i style={{ width: `${progress.percent}%` }} /></span>
-        <span className="rv-stat-label">{progress.completed}/{progress.required} core · {progress.completedUnits}/{progress.coreUnits} units</span>
+        <span className="rv-stat-label">{progress.completedUnits}/{progress.requiredUnits} required major units · {progress.completed}/{progress.required} listed courses</span>
       </div>
       <div ref={programRef} className="rv-program" role="radiogroup" aria-label="Degree program"><span className="rv-thumb" aria-hidden="true" />{programs.map(item => <button key={item.id} type="button" role="radio" aria-checked={item.id === program} onClick={() => onProgramChange(item.id)}>{item.label}</button>)}</div>
       <span className="rv-edition">{edition}</span>

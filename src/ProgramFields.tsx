@@ -34,13 +34,16 @@ export function ProgramFields({ value, onChange, additional, onAdditional, disab
   const ordered = useMemo(() => Object.keys(groups).flatMap(kind => programs.filter(p => p.kind === kind)), [programs]);
   const primaryPrograms = useMemo(() => ordered.filter(p => ["bachelor", "master", "doctoral", "combined"].includes(p.kind)), [ordered]);
   const extras = useMemo(() => ordered.filter(p => ["minor", "certificate"].includes(p.kind) && p.slug !== value && !additional.includes(p.slug)), [ordered, value, additional]);
+  const hasAdditionalCatalogs = useMemo(() => programs.some(p => ["minor", "certificate"].includes(p.kind)), [programs]);
   return <div className="acct-program-fields">
     <div className="acct-field"><span>{primaryLabel}</span><SelectionMenu searchable label={primaryLabel} options={primaryPrograms} groups={groups} value={value} onChange={slug => { onChange(slug); setExtra(""); }} placeholder="Select your major" disabled={disabled || !programs.length} />{primaryHelp && <small className="acct-field-help">{primaryHelp}</small>}</div>
     {!programs.length && !error && <p role="status" className="acct-muted">Loading SJSU programs…</p>}
     {error && <p role="alert" className="acct-error">{error} <button type="button" className="acct-btn acct-btn-ghost" onClick={() => setAttempt(n => n + 1)}>Retry</button></p>}
     <fieldset className="acct-fieldset" disabled={disabled || !programs.length}><legend className="acct-legend">Minors and certificates (optional)</legend>
-      <div className="acct-row2"><SelectionMenu searchable label="Additional minor or certificate" options={extras} groups={groups} value={extra} onChange={setExtra} placeholder="Choose an additional program" disabled={disabled || !programs.length} /><button type="button" className="acct-btn acct-btn-line" disabled={!extra || additional.length >= 10} onClick={() => { onAdditional([...additional, extra]); setExtra(""); }}>Add program</button></div>
+      <div className="acct-row2"><SelectionMenu searchable label="Additional minor or certificate" options={extras} groups={groups} value={extra} onChange={setExtra} placeholder={hasAdditionalCatalogs ? "Choose an additional program" : "No additional catalogs loaded"} disabled={disabled || !programs.length || !hasAdditionalCatalogs} /><button type="button" className="acct-btn acct-btn-line" disabled={!extra || additional.length >= 10} onClick={() => { onAdditional([...additional, extra]); setExtra(""); }}>Add program</button></div>
+      {!!programs.length && !hasAdditionalCatalogs && <p className="acct-muted">Minor and certificate catalogs are not loaded in this environment yet. The program-data import must be completed before they can be added.</p>}
       {!!additional.length && <ul className="acct-added-programs">{additional.map(key => <li key={key}><span>{programs.find(p => p.slug === key)?.title ?? key}</span><button type="button" className="acct-btn acct-btn-ghost" aria-label={`Remove ${programs.find(p => p.slug === key)?.title ?? key}`} onClick={() => onAdditional(additional.filter(p => p !== key))}>Remove</button></li>)}</ul>}
+      <small className="acct-field-help">Added programs appear in Roadmap and Planner as a combined draft. Shared or double-counted credit and advisor approval are not automatically verified.</small>
     </fieldset>
   </div>;
 }

@@ -6,9 +6,9 @@ export type SelectionOption = { slug: string; title: string; kind?: string };
 const batchSize = 8;
 
 // Custom behavior reuses Schedule's batches; upstream select/combobox requires uninstalled libraries.
-export function SelectionMenu({ options, value, onChange, label, placeholder = "Choose an option", groups = {}, disabled = false, searchable = false, className = "" }: {
+export function SelectionMenu({ options, value, onChange, label, placeholder = "Choose an option", groups = {}, disabled = false, searchable = false, eager = false, className = "" }: {
   options: SelectionOption[]; value: string; onChange: (value: string) => void; label: string;
-  placeholder?: string; groups?: Record<string, string>; disabled?: boolean; searchable?: boolean; className?: string;
+  placeholder?: string; groups?: Record<string, string>; disabled?: boolean; searchable?: boolean; eager?: boolean; className?: string;
 }) {
   const id = useId();
   const root = useRef<HTMLDivElement>(null), trigger = useRef<HTMLButtonElement>(null), popup = useRef<HTMLDivElement>(null);
@@ -20,6 +20,7 @@ export function SelectionMenu({ options, value, onChange, label, placeholder = "
   const filtered = useMemo(() => options.filter(p => p.title.toLocaleLowerCase().includes(deferredQuery.trim().toLocaleLowerCase())), [options, deferredQuery]);
   const [limit, setLimit] = useState(batchSize), [active, setActive] = useState(0);
   const selected = options.find(p => p.slug === value);
+  const renderLimit = !searchable || eager ? filtered.length : Math.min(limit, filtered.length);
   const show = () => {
     const bounds = trigger.current!.getBoundingClientRect();
     const width = Math.max(bounds.width, 160);
@@ -67,7 +68,7 @@ export function SelectionMenu({ options, value, onChange, label, placeholder = "
       <div id={id} ref={list} className="ui-selection-options" role="listbox" tabIndex={searchable ? -1 : 0} aria-label={`${label} options`} aria-busy={query !== deferredQuery} aria-activedescendant={filtered[active] ? `${id}-${active}` : undefined}
         onScroll={event => { const e = event.currentTarget; if (e.scrollTop > 0 && e.scrollHeight - e.scrollTop - e.clientHeight < 100) append(); }}
         onWheel={event => { const e = event.currentTarget; if (event.deltaY > 0 && e.scrollHeight <= e.clientHeight + 1) append(); }} onKeyDown={event => navigate(event)}>
-        {filtered.slice(0, limit).map((option, index) => <div key={option.slug} role="presentation">
+        {filtered.slice(0, renderLimit).map((option, index) => <div key={option.slug} role="presentation">
           {option.kind && groups[option.kind] && filtered[index - 1]?.kind !== option.kind && <div className="ui-selection-group" role="presentation">{groups[option.kind]}</div>}
           <div id={`${id}-${index}`} role="option" aria-selected={value === option.slug} className={`ui-selection-option${active === index ? " is-active" : ""}`} onPointerMove={() => setActive(index)} onMouseDown={event => event.preventDefault()} onClick={() => choose(index)}>
             <span>{option.title}</span>{value === option.slug && <Check size={15} aria-hidden="true" />}
@@ -75,7 +76,7 @@ export function SelectionMenu({ options, value, onChange, label, placeholder = "
         </div>)}
         {!filtered.length && <p className="ui-selection-empty">No matches. Try another search.</p>}
       </div>
-      {searchable && <p className="ui-selection-count" role="status">{Math.min(limit, filtered.length)} of {filtered.length} results{limit < filtered.length ? " · Scroll for more" : ""}</p>}
+      {searchable && <p className="ui-selection-count" role="status">{renderLimit} of {filtered.length} results{renderLimit < filtered.length ? " · Scroll for more" : ""}</p>}
     </div>}
   </div>;
 }
