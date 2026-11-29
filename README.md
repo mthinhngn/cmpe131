@@ -99,6 +99,28 @@ Or run each part in its own terminal:
 
 The frontend needs the backend API running; the assistant is optional.
 
+## Rebuild the 2026–2027 SJSU program dataset
+
+Run these commands from the repository root. Each collector reads the public SJSU catalog.
+Collect programs and roadmaps before courses so the course scan includes links from both.
+
+```sh
+npm ci
+npx playwright install chromium --only-shell
+python -m pip install -r scripts/requirements-import.txt
+node scripts/collect_sjsu_programs.mjs
+node scripts/collect_sjsu_roadmaps.mjs
+node scripts/collect_sjsu_program_courses.mjs
+python scripts/import_sjsu_programs.py
+```
+
+Check that each collector reports all pages saved before starting the next command.
+If a collection fails, rerun it to resume. Outputs and fetch reports are under
+`data/sjsu/2026-2027/programs/`. Use a fresh checkout for a fresh snapshot.
+The final command writes `normalized.json` locally and prints the program,
+missing-source, and official-roadmap counts. Check for a nonzero program count
+and zero missing sources.
+
 ## Tests
 
 ```powershell
