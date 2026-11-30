@@ -198,9 +198,11 @@
 .bo-ring .c b small { font-size: 0.5em; color: var(--gray); }
 .bo-ring .c > span {
   width: calc(var(--ring-size) * 0.58);
+  justify-self: center;
   margin: 6px auto 0;
   font-size: calc(10.5px * var(--fs));
   line-height: 1.2;
+  text-wrap: balance;
   color: var(--faint);
 }
 @keyframes bo-fade { from { opacity: 0; transform: translateY(8px); } }

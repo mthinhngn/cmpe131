@@ -236,6 +236,7 @@ async function importReviewedTranscript(user: AccountUser, transcript: Transcrip
   } catch {
     throw Error("Your courses were saved to Planner, but CourseRadar couldn't finish updating your transcript. Try again.");
   }
+}
 
 function TranscriptManager({ user, setup = false, onSelection }: { user: AccountUser; setup?: boolean; onSelection?: (rows: string[]) => void }) {
   const [file, setFile] = useState<File | null>(null);

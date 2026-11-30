@@ -44,7 +44,12 @@ def build_advisor(model, small, availability, web, *, catalog=None, transcript=N
                        intent_judge=small.with_structured_output(ActionAuthorization, method='function_calling'), today=today, ratings=ratings,
                        **runtime_options)
     advisor.direct_requirements = direct_requirements
-    advisor.understander = lambda message, recent, opened: understand(message, recent, opened, understanding_judge)
+    advisor.understander = lambda message, recent, opened: understand(message, recent, opened, understanding_judge, today=today())
+    if structured_requirements:
+        from .answers import Answers, AnswerForm
+        from .degree_progress import Progress
+        advisor.answers = Answers(small.with_structured_output(AnswerForm, method='function_calling'), ratings=ratings, today=today,
+                                  progress=Progress(repository=getattr(availability, 'repository', None)))
     return advisor
 
 
@@ -54,7 +59,6 @@ def create_runtime_graph(repository, transcript=None):
     from .catalog_rag import CatalogRAG
     from .research_agent import ResearchAgent
     from .professor_ratings import professor_ratings
-    from .verifier import ClaimLabels
     model = ChatOpenAI(model=OPENAI_MODEL_ID, temperature=0, max_retries=0, timeout=35, max_tokens=2500, api_key=os.getenv('OPENAI_API_KEY'), base_url='https://api.openai.com/v1')
     action_model = ChatGroq(model=MODEL_ID, temperature=0, max_retries=0, timeout=35, max_tokens=1500)
     small = ChatOpenAI(model=os.getenv('KIMI_SMALL_MODEL', 'gpt-4.1-mini'), temperature=0, max_retries=0, timeout=25, max_tokens=2000, api_key=os.getenv('OPENAI_API_KEY'), base_url='https://api.openai.com/v1')
@@ -62,5 +66,4 @@ def create_runtime_graph(repository, transcript=None):
     advisor = build_advisor(model, small, Availability(repository), web, catalog=CatalogRAG(),
                             transcript=transcript, reviews=ResearchAgent(model=small), ratings=professor_ratings,
                             direct_requirements=True, structured_requirements=True)
-    advisor.claim_judge = small.with_structured_output(ClaimLabels, method='function_calling')
     return create_kimi_graph(repository, model, web, action_model=action_model, advisor=advisor)

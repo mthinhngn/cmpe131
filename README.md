@@ -42,7 +42,7 @@ Live site: https://cmpe131.vercel.app
 
 From the project root:
 
-```powershell
+```sh
 npm install
 npm --prefix api install
 python -m pip install -r agent_service/requirements.txt   # optional, assistant only
@@ -50,23 +50,25 @@ python -m pip install -r agent_service/requirements.txt   # optional, assistant 
 
 ### 3. Environment files
 
-```powershell
-Copy-Item .env.example .env
-Copy-Item api/.env.example api/.env
+```sh
+cp .env.example .env               # Windows PowerShell: Copy-Item .env.example .env
+cp api/.env.example api/.env       # Windows PowerShell: Copy-Item api/.env.example api/.env
 ```
 
-In `api/.env`, set the database URLs to match the Docker containers:
+The examples already match the local Docker databases and ports, so the only thing to add is your own keys:
 
-```
-DATABASE_URL="postgresql://course_radar:course_radar@localhost:5432/course_radar?schema=public"
-USER_DATABASE_URL="postgresql://course_radar_users:course_radar_users@localhost:5433/course_radar_users?schema=public"
-```
+| Where | Setting | Needed for |
+| --- | --- | --- |
+| `.env` | `OPENAI_API_KEY` | The assistant (advisor and answers) |
+| `.env` | `GROQ_API_KEY` | The assistant (Course Action and Web Search agents) |
+| `.env` | `TAVILY_API_KEY` | The assistant's web search |
+| `api/.env` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional: "Sign in with Google" (email accounts work without it) |
 
-For the assistant, set `GROQ_API_KEY` and `TAVILY_API_KEY` in the root `.env`. Never commit `.env` files or put secrets in `VITE_` variables.
+Without the assistant keys, the rest of the app still works. Never commit `.env` files or put secrets in `VITE_` variables.
 
 ### 4. Database (first time only)
 
-```powershell
+```sh
 docker compose up -d --wait postgres users-postgres
 cd api
 npm run clients:generate
@@ -78,11 +80,21 @@ cd ..
 
 This starts both databases, creates the tables, and loads the SJSU catalog data. You don't need to repeat it on later runs.
 
+Optional, for the assistant's requirement answers (GE areas, US1–3 and similar): fill the requirement tables from the loaded schedule and catalog.
+
+```sh
+python -m pip install -r agent_service/requirements.txt
+python -B -m scripts.import_requirements           # dry run: prints what would be imported
+python -B -m scripts.import_requirements --write   # writes the rows
+```
+
+It reads `DATABASE_URL` from `api/.env`. Program-specific requirements also need the checked requirement records file (`--records path/to/checked.json`), which is not in the repository; without it, only campus requirements are imported.
+
 ### 5. Start the app
 
 One command starts everything (databases, API, assistant, frontend):
 
-```powershell
+```sh
 npm run dev:all
 ```
 
@@ -99,9 +111,31 @@ Or run each part in its own terminal:
 
 The frontend needs the backend API running; the assistant is optional.
 
+## Rebuild the 2026–2027 SJSU program dataset
+
+Run these commands from the repository root. Each collector reads the public SJSU catalog.
+Collect programs and roadmaps before courses so the course scan includes links from both.
+
+```sh
+npm ci
+npx playwright install chromium --only-shell
+python -m pip install -r scripts/requirements-import.txt
+node scripts/collect_sjsu_programs.mjs
+node scripts/collect_sjsu_roadmaps.mjs
+node scripts/collect_sjsu_program_courses.mjs
+python scripts/import_sjsu_programs.py
+```
+
+Check that each collector reports all pages saved before starting the next command.
+If a collection fails, rerun it to resume. Outputs and fetch reports are under
+`data/sjsu/2026-2027/programs/`. Use a fresh checkout for a fresh snapshot.
+The final command writes `normalized.json` locally and prints the program,
+missing-source, and official-roadmap counts. Check for a nonzero program count
+and zero missing sources.
+
 ## Tests
 
-```powershell
+```sh
 npm test                  # frontend logic
 npm run build             # type check and production build
 npm --prefix api test     # backend

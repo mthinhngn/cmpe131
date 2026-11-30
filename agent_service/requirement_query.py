@@ -253,6 +253,17 @@ _TERM_WORDS = re.compile(rf"\b{_SEASON}(?:\s+semester)?[\s-]+['’]?(\d{{2}}|\d{
 _RELATIVE_TERM = re.compile(rf"\b(?:next|this coming|coming|this)\s+{_SEASON}\b", re.I)
 
 
+def term_context(today: date) -> dict:
+    """Today's date and the current and next regular semesters (Spring runs Jan-May, Fall Aug-Dec), so relative
+    phrases like "this semester" or "next semester" resolve the same way everywhere."""
+    def label(term):
+        return f"{term.split('-')[0].title()} {term.split('-')[1]}" if term else None
+    current = f'spring-{today.year}' if today.month < 6 else f'fall-{today.year}' if today.month >= 8 else None
+    upcoming = f'spring-{today.year + 1}' if today.month >= 8 else f'fall-{today.year}'
+    return {'today': today.isoformat(), 'current_semester': label(current), 'next_semester': label(upcoming),
+            'current_term_id': current, 'next_term_id': upcoming}
+
+
 def question_terms(question, today: date):
     def season(word):
         return word.casefold().replace('sprng', 'spring')

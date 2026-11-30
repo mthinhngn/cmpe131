@@ -77,6 +77,43 @@ model CatalogCourseEligibility {
   @@index([catalogVersionId, requirementKey, sourceKind], map: "CatalogCourseEligibility_source_scope_idx")
 }
 
+// Graduation requirements (campus GE/US/WID/GWAR/PE and program requirements), one row each.
+// Built by scripts/import_requirements.py; lookups read these rows instead of parsing text.
+model GraduationRequirement {
+  id          String   @id // "<catalogYear>:<key>", e.g. "2026-2027:us2", "2026-2027:computer-engineering:technical-electives"
+  catalogYear String
+  scope       String // campus | program
+  programSlug String   @default("")
+  name        String
+  aliases     String[] @default([])
+  parentId    String   @default("") // "GE Area 1" is the parent of "GE Area 1A"
+  chooseKind  String   @default("") // all_of | required_all | choose_courses | choose_units | any_of | open_rule
+  chooseCount Float?
+  rule        String   @default("") // official rule text without advisor-approval wording
+  quotes      Json     @default("[]") // short SJSU quotes to cite: [{kind: "rule" | "list", text, url}]
+  coverage    String   @default("") // complete | partial | open: whether the course rows are the whole list
+  sourceUrl   String   @default("")
+  courses     GraduationRequirementCourse[]
+
+  @@index([catalogYear, scope, programSlug])
+}
+
+// One course that satisfies one requirement. termId "" means catalog-wide; sectionNumbers [] means every section.
+model GraduationRequirementCourse {
+  id             Int      @id @default(autoincrement())
+  requirementId  String
+  courseCode     String
+  termId         String   @default("")
+  sectionNumbers String[] @default([])
+  source         String // section_tag | catalog_description | program_record | program_exclusion
+  excluded       Boolean  @default(false)
+  requirement    GraduationRequirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+
+  @@unique([requirementId, courseCode, termId, sectionNumbers, source])
+  @@index([courseCode])
+  @@index([requirementId, termId])
+}
+
 // University course facts are independent of the two degree requirement sets.
 // Null catalog fields mean the official description has not been retrieved.
 model UniversityCourseRecord {
@@ -254,10 +291,12 @@ model PersonalOperation {
  model CourseFeedback {
   id         Int      @id @default(autoincrement())
   courseCode String
+  userId     String?
   rating     Int
   comment    String
   authorName String   @default("Student")
   createdAt  DateTime @default(now())
 
+  @@unique([courseCode, userId])
   @@index([courseCode, createdAt])
 }

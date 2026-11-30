@@ -84,6 +84,17 @@ export function ChatWidget() {
     if (schedule.pending) { setOpenedCourse(null); setState("conversation"); }
   }, [schedule.pending?.id]);
 
+  // Show a schedule notice only as the outcome of a section choice shown in this chat; plain Planner saves stay out of it.
+  const [chatNotice, setChatNotice] = useState("");
+  const choiceShown = useRef(false);
+  useEffect(() => { if (schedule.pending) choiceShown.current = true; }, [schedule.pending?.id]);
+  useEffect(() => {
+    if (!schedule.choiceNotice || !choiceShown.current) return;
+    choiceShown.current = false;
+    setChatNotice(schedule.choiceNotice);
+  }, [schedule.choiceNotice]);
+  const clearChatNotice = () => { choiceShown.current = false; setChatNotice(""); };
+
   const checkConnection = () => agentFetch<{ model: string; tracing: string; instance_id?: string }>("/health").then(result => { setHealth(result); setError(""); }).catch(() => { setHealth(null); setError("The assistant is unavailable right now. Try again in a moment."); });
   useEffect(() => { if (!staticPreview) void checkConnection(); }, []);
   useEffect(() => {
@@ -144,7 +155,7 @@ export function ChatWidget() {
     if (!open) return;
     if (schedule.pending) widget.current?.querySelector(".cr-chat-section-choice")?.scrollIntoView({ block: "start" });
     else end.current?.scrollIntoView({ block: "nearest" });
-  }, [items, open, schedule.pending?.id, schedule.pending?.stage, schedule.choiceNotice]);
+  }, [items, open, schedule.pending?.id, schedule.pending?.stage, chatNotice]);
 
   const minimize = () => {
     if (latest.current.schedule.pending) return;
@@ -166,14 +177,14 @@ export function ChatWidget() {
   };
   const newConversation = () => {
     archiveCurrent(); setSwitcherOpen(false);
-    setThreadId(crypto.randomUUID()); setItems([]); receipts.current.clear(); setError("");
+    setThreadId(crypto.randomUUID()); setItems([]); receipts.current.clear(); setError(""); clearChatNotice();
     input.current?.focus();
   };
   const switchConversation = (entry: PastConversation) => {
     setSwitcherOpen(false);
     archiveCurrent();
     setEarlier(previous => previous.filter(other => other.threadId !== entry.threadId));
-    setThreadId(entry.threadId); setItems(entry.items); receipts.current.clear(); setError("");
+    setThreadId(entry.threadId); setItems(entry.items); receipts.current.clear(); setError(""); clearChatNotice();
     input.current?.focus();
   };
   const toggleSwitcher = () => {
@@ -370,6 +381,7 @@ export function ChatWidget() {
     busy.current.add(requestId);
     fresh.current.add(requestId);
     setSent(count => count + 1);
+    clearChatNotice();
     // Keep the request in the UI even if the response is lost after acceptance.
     setItems(previous => [...previous, { query: message, request: { request_id: requestId, status: "running", reply: "", action: null, events: [], trace_id: "" } }]);
     setQuery("");
@@ -432,7 +444,7 @@ export function ChatWidget() {
             </div>
           </div>)}
           <ChatSectionChoice />
-          {schedule.choiceNotice && <p className="cr-chat-choice-notice" role="status">{schedule.choiceNotice}</p>}
+          {chatNotice && <p className="cr-chat-choice-notice" role="status">{chatNotice}</p>}
           {error && <div className="cr-chat-error"><p role="alert">{error}</p><button type="button" onClick={() => { void checkConnection(); }}>Retry</button><button type="button" onClick={newConversation}>New conversation</button></div>}
           <div ref={end}/>
         </div>
