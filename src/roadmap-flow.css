@@ -45,3 +45,34 @@
 
 
 
+
+/* Phone roadmap: the same relationship data in a readable semester list instead of a scaled-down canvas. */
+.rf-mobile-roadmap { height: auto !important; min-height: 0; padding: 16px; background: #f7fafc; }
+.rf-mobile-roadmap .rf-map-error { position: static; max-width: none; margin-bottom: 12px; }
+.rf-mobile-intro { display: grid; gap: 4px; padding: 4px 2px 14px; }
+.rf-mobile-intro strong { color: #0055a2; font: 650 17px/1.35 Inter, sans-serif; }
+.rf-mobile-intro span { color: #53565a; font: 400 13px/1.5 Inter, sans-serif; }
+.rf-mobile-groups { display: grid; gap: 14px; }
+.rf-mobile-term { overflow: hidden; border: 1px solid #d6e1ea; border-radius: 12px; background: #fff; }
+.rf-mobile-term > header { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: baseline; gap: 8px; padding: 11px 12px; border-bottom: 1px solid #e5ebf0; }
+.rf-mobile-term > header span { color: #0055a2; font: 650 11px/1.4 Inter,sans-serif; text-transform: uppercase; letter-spacing: .04em; }
+.rf-mobile-term > header strong { min-width: 0; color: #20252a; font: 600 14px/1.4 Inter,sans-serif; }
+.rf-mobile-term > header small { color: #666; font: 500 11px/1.4 Inter,sans-serif; }
+.rf-mobile-courses { display: grid; }
+.rf-mobile-course { display: grid; gap: 5px; width: 100%; min-width: 0; padding: 13px 12px; border: 0; border-bottom: 1px solid #edf0f3; background: #fff; color: #20252a; text-align: left; font-family: Inter,sans-serif; }
+.rf-mobile-course:last-child { border-bottom: 0; }
+.rf-mobile-course:active { background: #edf5fb; }
+.rf-mobile-course:focus-visible { position: relative; z-index: 1; outline: 2px solid #0055a2; outline-offset: -2px; }
+.rf-mobile-course.is-choice { border-left: 3px solid #e5a823; }
+.rf-mobile-course.is-done { border-left: 3px solid #0055a2; }
+.rf-mobile-course-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.rf-mobile-course-top strong { color: #0055a2; font-size: 14px; font-weight: 700; }
+.rf-mobile-course-top small { color: #666; font-size: 11px; }
+.rf-mobile-course-title { font-size: 13.5px; font-weight: 500; line-height: 1.4; }
+.rf-mobile-relations { display: grid; gap: 2px; color: #53565a; font-size: 11.5px; line-height: 1.45; }
+.rf-mobile-relations b { color: #20252a; font-weight: 600; }
+.rf-mobile-status { color: #666; font-size: 11px; }
+.rf-mobile-action-layer { position: fixed; inset: 0; z-index: 1500; display: grid; place-items: end center; padding: 18px; background: rgb(22 34 46 / .38); }
+.rf-mobile-action-layer .rm-course-actions { width: min(100%, 420px); }
+.rf-mobile-term > header.rv-arrive { animation: rf-mobile-arrive 1.2s ease both; }
+@keyframes rf-mobile-arrive { 0%,100% { background:#fff; } 20%,70% { background:#edf5fb; } }

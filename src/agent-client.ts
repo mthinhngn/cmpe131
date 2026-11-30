@@ -63,7 +63,7 @@ export async function agentFetch<T>(path: string, data?: unknown): Promise<T> {
   const response = await fetch(`${base}${path}`, { credentials: "same-origin", cache: "no-store", method: data === undefined ? "GET" : "POST", headers: data === undefined ? undefined : { "Content-Type": "application/json" }, body: data === undefined ? undefined : JSON.stringify(data), signal: AbortSignal.timeout(12000) });
   if (!response.ok) {
     const payload = await response.json().catch(() => null);
-    throw new AgentError(typeof payload?.detail === "string" ? payload.detail : `Agent service returned ${response.status}. Check that it is running.`, response.status);
+    throw new AgentError(typeof payload?.detail === "string" ? payload.detail : `The assistant couldn't connect right now. Please try again.`, response.status);
   }
   return response.json() as Promise<T>;
 }

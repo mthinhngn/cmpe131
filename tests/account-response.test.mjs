@@ -7,8 +7,8 @@ test("account bootstrap preserves JSON responses and API errors", async () => {
   await assert.rejects(accountResponse(Response.json({ message: "Session expired" }, { status: 401 })), /Session expired/);
 });
 
-test("HTML fallback and empty proxy errors explain the connection failure", async () => {
+test("HTML fallback and empty server errors show a user-facing connection message", async () => {
   for (const response of [new Response("<!doctype html><html></html>"), new Response("", { status: 500 })]) {
-    await assert.rejects(accountResponse(response), /Check that the API is running.*API proxy/);
+    await assert.rejects(accountResponse(response), /We couldn\'t load your account right now\. Check your connection and try again\./);
   }
 });

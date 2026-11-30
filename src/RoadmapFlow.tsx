@@ -24,7 +24,7 @@ const courseHandles = <>
   <Handle id="corequisite-right-target" type="target" position={Position.Right} isConnectable={false} />
 </>;
 const bottomHandle = <Handle id="prerequisite-source" type="source" position={Position.Bottom} isConnectable={false} />;
-const courseGrid = <Background variant={BackgroundVariant.Lines} gap={26} color="#e5eeea" />;
+const courseGrid = <Background variant={BackgroundVariant.Lines} gap={26} color="#e3ebf3" />;
 
 const CourseContent = memo(function CourseContent({ course }: { course: FlowCourse }) {
   return <>
@@ -49,7 +49,6 @@ const SemesterLabel = memo(function SemesterLabel({ data }: NodeProps<SemesterNo
   return <div className="rf-semester-label"><small>{data.row.year}</small><strong>{data.row.term}</strong><span>{data.row.credits} units</span></div>;
 });
 
-const proOptions = { hideAttribution: true };
 const nodeTypes = { course: CourseCard, semester: SemesterLabel };
 
 export default function RoadmapFlow({ courses, rows, selectedId, query, onSelect }: { courses: FlowCourse[]; rows: Row[]; selectedId: string; query: string; onSelect: (id: string) => void }) {
@@ -65,7 +64,9 @@ export default function RoadmapFlow({ courses, rows, selectedId, query, onSelect
   }, []);
   const graphWidth = Math.max(140, ...courses.map(course => 156 + ((course.x - 140) / 165) * 192 + 164));
   const graphBottom = Math.max(120, ...courses.map(course => ((course.y - 65) / 178) * 186 + 120));
-  const zoom = Math.min(1.8, Math.max(.1, (width - 40) / graphWidth));
+  const compact = width > 0 && width <= 760;
+  const minimumReadableZoom = compact ? .68 : .1;
+  const zoom = Math.min(1.8, Math.max(minimumReadableZoom, (width - 40) / graphWidth));
   const canvasHeight = Math.ceil(56 + graphBottom * zoom + 24);
   useEffect(() => {
     if (width && flow) void flow.setViewport({ x: 20, y: 56 - 32 * zoom, zoom });
@@ -89,7 +90,7 @@ export default function RoadmapFlow({ courses, rows, selectedId, query, onSelect
   }, [courses]);
   const focus = hoveredId ?? (query.trim() && query !== dismissedQuery ? selectedId : focusedId);
   const closeInspection = useCallback(() => {
-    const node = shellRef.current?.querySelectorAll<HTMLElement>(".react-flow__node-course");
+    const node = shellRef.current?.querySelectorAll<HTMLElement>(".react-flow__node-course, .rf-mobile-course");
     Array.from(node ?? []).find(element => element.dataset.id === inspectionId)?.focus({ preventScroll: true });
     setInspectionId(null);
   }, [inspectionId]);
@@ -137,6 +138,16 @@ export default function RoadmapFlow({ courses, rows, selectedId, query, onSelect
     else { setRequirementId(null); setInspectionId(course.id); }
   }, [onSelect]);
   const onNodeClick = useCallback((_: unknown, node: RoadmapNode) => { if (node.type === "course") openCourse(node.data.course); }, [openCourse]);
+  const mobileGroups = useMemo(() => {
+    const byTerm = new Map<string, FlowCourse[]>();
+    [...courses].sort((a, b) => a.y - b.y || a.x - b.x).forEach(course => {
+      const group = byTerm.get(course.term) ?? [];
+      group.push(course);
+      byTerm.set(course.term, group);
+    });
+    return [...byTerm.entries()];
+  }, [courses]);
+  const courseCodeById = useMemo(() => new Map(courses.map(course => [course.id, course.code])), [courses]);
 
   const positions = new Map(nodes.map(node => [node.id, node.position.x]));
   const corequisiteDirections = graphEdges.filter(edge => edge.kind === "corequisite")
@@ -148,9 +159,40 @@ export default function RoadmapFlow({ courses, rows, selectedId, query, onSelect
     const active = path.connectionIds.has(id);
     const corequisite = edge.kind === "corequisite";
     const leftToRight = !corequisite || corequisiteDirections[corequisiteIndex++] === "1";
-    return { sourceHandle: corequisite ? `corequisite-${leftToRight ? "right" : "left"}-source` : "prerequisite-source", targetHandle: corequisite ? `corequisite-${leftToRight ? "left" : "right"}-target` : "prerequisite-target", id, source: edge.from, target: edge.to, type: corequisite ? "smoothstep" : "default", markerEnd: { type: MarkerType.ArrowClosed, color: edge.kind === "corequisite" ? "#aa8954" : "#168873", width: 14, height: 14 }, animated: false, selectable: false, zIndex: active ? 10 : 0, label: edge.conditional && active && (edge.to === focus || corequisite && edge.from === focus) ? "Conditional" : undefined, labelStyle: { fontSize: 10, fill: "#725b33" }, labelBgStyle: { fill: "#fffdf7" }, ariaLabel: `${edge.conditional ? "Conditional course reference" : edge.kind} from ${edge.from} to ${edge.to}`, className: `${corequisite ? "rf-corequisite " : ""}${active ? "rf-path-active" : focus ? "rf-path-shaded" : ""}`, style: { stroke: edge.kind === "corequisite" ? "#aa8954" : "#629889", strokeWidth: active ? 2.8 : 1.3 } };
+    return { sourceHandle: corequisite ? `corequisite-${leftToRight ? "right" : "left"}-source` : "prerequisite-source", targetHandle: corequisite ? `corequisite-${leftToRight ? "left" : "right"}-target` : "prerequisite-target", id, source: edge.from, target: edge.to, type: corequisite ? "smoothstep" : "default", markerEnd: { type: MarkerType.ArrowClosed, color: edge.kind === "corequisite" ? "#9a6f10" : "#0055a2", width: 14, height: 14 }, animated: false, selectable: false, zIndex: active ? 10 : 0, label: edge.conditional && active && (edge.to === focus || corequisite && edge.from === focus) ? "Conditional" : undefined, labelStyle: { fontSize: 10, fill: "#725710" }, labelBgStyle: { fill: "#fffaf0" }, ariaLabel: `${edge.conditional ? "Conditional course reference" : edge.kind} from ${edge.from} to ${edge.to}`, className: `${corequisite ? "rf-corequisite " : ""}${active ? "rf-path-active" : focus ? "rf-path-shaded" : ""}`, style: { stroke: edge.kind === "corequisite" ? "#b1841d" : "#5b87ad", strokeWidth: active ? 2.8 : 1.3 } };
     });
   }, [graphEdges, path, focus, corequisiteDirections]);
+
+  if (compact) return <div ref={shellRef} className="rf-roadmap rf-mobile-roadmap">
+    {completionError && <div className="rf-map-error" role="alert"><span>{completionError}</span><button type="button" aria-label="Dismiss error" onClick={clearRoadmapCompletionError}>×</button></div>}
+    <div className="rf-mobile-intro"><strong>Course relationships</strong><span>Tap a course to update completion. Prerequisites and corequisites stay grouped by semester.</span></div>
+    <div className="rf-mobile-groups">
+      {mobileGroups.map(([term, termCourses], index) => <section className="rf-mobile-term" data-semester-index={index + 1} key={term}>
+        <header><span>Semester {index + 1}</span><strong>{term}</strong><small>{termCourses.reduce((sum, course) => sum + course.credits, 0)} units</small></header>
+        <div className="rf-mobile-courses">
+          {termCourses.map(course => {
+            const prereqCodes = [...course.prerequisites, ...(course.prerequisiteOptions ?? [])].map(id => courseCodeById.get(id)).filter(Boolean);
+            const coreqCodes = [...(course.corequisites ?? []), ...(course.corequisiteOptions ?? [])].map(id => courseCodeById.get(id)).filter(Boolean);
+            return <button type="button" className={`rf-mobile-course${course.status === "choice" ? " is-choice" : ""}${course.done ? " is-done" : ""}`} data-id={course.id} key={course.id} onClick={() => openCourse(course)} aria-label={`${course.code}, ${course.title}. Open course options.`}>
+              <span className="rf-mobile-course-top"><strong>{course.code}</strong><small>{course.credits} u</small></span>
+              <span className="rf-mobile-course-title">{course.title}</span>
+              {(prereqCodes.length > 0 || coreqCodes.length > 0) && <span className="rf-mobile-relations">
+                {prereqCodes.length > 0 && <span><b>Prereq</b> {prereqCodes.join(", ")}</span>}
+                {coreqCodes.length > 0 && <span><b>Coreq</b> {coreqCodes.join(", ")}</span>}
+              </span>}
+              <span className="rf-mobile-status">{course.done ? "Completed" : roadmapStatusLabels[course.status as RoadmapStatus] ?? "Check requirements"}</span>
+            </button>;
+          })}
+        </div>
+      </section>)}
+    </div>
+    {inspected && <div className="rf-mobile-action-layer" role="presentation" onMouseDown={event => event.target === event.currentTarget && closeInspection()}>
+      <RoadmapCourseActions key={inspected.id} courseId={inspected.id} requirementId={inspected.requirementId} modal onClose={closeInspection} onChoose={() => { setRequirementId(inspected.requirementId ?? null); setInspectionId(null); }}/>
+    </div>}
+    {requirementId && <RoadmapRequirementPicker key={requirementId} requirementId={requirementId}
+      onClose={() => { setRequirementId(null); setInspectionId(null); setFocusedId(null); setHoveredId(null); }}
+      onChosen={id => { setRequirementId(null); setInspectionId(id); setFocusedId(id); setHoveredId(null); onSelect(id); }}/>}
+  </div>;
 
   return <div ref={shellRef} className="rf-roadmap" style={{ height: canvasHeight }} onKeyDownCapture={event => {
     if (event.key !== "Enter" && event.key !== " ") return;
@@ -159,13 +201,12 @@ export default function RoadmapFlow({ courses, rows, selectedId, query, onSelect
     if (course) { event.preventDefault(); event.stopPropagation(); openCourse(course); }
   }} onKeyDown={event => { if (event.key === "Escape") clearFocus(); }}>
     {completionError && <div className="rf-map-error" role="alert"><span>{completionError}</span><button type="button" aria-label="Dismiss error" onClick={clearRoadmapCompletionError}>×</button></div>}
-    <div className="rf-map-help">Drag to rearrange · Click a course for options</div>
+    <div className="rf-map-help">{compact ? "Drag to move · Tap a course for options" : "Drag to rearrange · Click a course for options"}</div>
     <ReactFlow<RoadmapNode> nodes={displayedNodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange}
       onNodeMouseEnter={onNodeMouseEnter}
       onNodeMouseLeave={onNodeMouseLeave}
       onNodeClick={onNodeClick}
-      onInit={setFlow} onPaneClick={clearFocus} minZoom={.1} maxZoom={1.8}
-      proOptions={proOptions} nodesDraggable nodesConnectable={false} edgesReconnectable={false} deleteKeyCode={null} selectionOnDrag={false} panOnDrag zoomOnPinch zoomOnScroll preventScrolling={false}>
+      onInit={setFlow} onPaneClick={clearFocus} minZoom={compact ? .55 : .1} maxZoom={1.8} nodesDraggable nodesConnectable={false} edgesReconnectable={false} deleteKeyCode={null} selectionOnDrag={false} panOnDrag zoomOnPinch zoomOnScroll preventScrolling={false}>
       {courseGrid}
       {inspected && <NodeToolbar nodeId={inspected.id} isVisible position={inspected.y === Math.max(...courses.map(course => course.y)) ? Position.Top : Position.Bottom} align={inspected.x === Math.max(...courses.map(course => course.x)) ? "end" : "center"} offset={12}>
         <RoadmapCourseActions key={inspected.id} courseId={inspected.id} requirementId={inspected.requirementId} onClose={closeInspection} onChoose={() => { setRequirementId(inspected.requirementId ?? null); setInspectionId(null); }}/>

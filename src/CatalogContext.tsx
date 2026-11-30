@@ -73,8 +73,7 @@ function usePlanning() {
       const response = await fetch(apiEndpoint(`bootstrap?program=${encodeURIComponent(program)}`), { signal: AbortSignal.timeout(15000) });
       let payload: { catalog?: ProgramCatalog; message?: string };
       try { payload = await response.json(); }
-      catch { throw Error("The program preview returned an invalid response."); }
-      if (!response.ok || !payload.catalog) throw Error(typeof payload.message === "string" ? payload.message : "Could not load that major preview.");
+      catch { throw Error("CourseRadar couldn't load this major preview. Try again."); }      if (!response.ok || !payload.catalog) throw Error(typeof payload.message === "string" ? payload.message : "Could not load that major preview.");
       setWhatIf({ program, catalog: payload.catalog });
       setWhatIfStatus("ready");
       try { window.sessionStorage.setItem(WHAT_IF_SESSION_KEY, JSON.stringify({ currentMajor, previewProgram: program })); }

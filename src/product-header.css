@@ -14,7 +14,7 @@
   background: var(--product-line, #e7e5e0); pointer-events: none;
 }
 .cr-product-header[class] .cr-header-brand[class] {
-  grid-column: 1; justify-self: start; font: 600 15px/1.5 "Product Header Sans", Inter, sans-serif;
+  grid-column: 1; justify-self: start; font: 600 16.5px/1.5 "Product Header Sans", Inter, sans-serif;
   letter-spacing: -.04em; color: #16181d;
 }
 .cr-product-header[class] nav {

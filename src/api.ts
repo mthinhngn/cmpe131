@@ -7,7 +7,7 @@ export function apiEndpoint(path: string): string {
 export async function accountResponse(response: Response) {
   let result;
   try { result = await response.json(); }
-  catch { throw new Error("Account service returned an invalid response. Check that the API is running and the website's API proxy is configured, then retry."); }
-  if (!response.ok) throw new Error(typeof result?.message === "string" ? result.message : "Account service unavailable. Please retry.");
+  catch { throw new Error("We couldn't load your account right now. Check your connection and try again."); }
+  if (!response.ok) throw new Error(typeof result?.message === "string" ? result.message : "We couldn't load your account right now. Please try again.");
   return result;
 }

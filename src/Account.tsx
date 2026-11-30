@@ -216,7 +216,7 @@ function DegreeSection({ user }: { user: AccountUser }) {
         <SelectionMenu label="Term" value={term} onChange={setTerm} options={terms.map(t => ({ slug:t, title:t }))} disabled={busy} />
         <SelectionMenu label="Year" value={year} onChange={setYear} options={years(year).map(y => ({ slug:y, title:y }))} disabled={busy} />
       </div></fieldset>
-      <dl className="acct-dl"><div><dt>Catalog</dt><dd>{catalog.catalogYear}</dd></div><div><dt>Sections</dt><dd>{catalog.currentTerm.name} snapshot</dd></div></dl>
+      <dl className="acct-dl"><div><dt>Catalog</dt><dd>{catalog.catalogYear}</dd></div><div><dt>Sections</dt><dd>{catalog.currentTerm.name} schedule</dd></div></dl>
       <button className="acct-btn acct-btn-line" disabled={busy || !changed}>{busy ? "Saving…" : "Save degree"}</button>
     </form>
     <Feedback error={error} message={message} />
@@ -233,8 +233,8 @@ async function importReviewedTranscript(user: AccountUser, transcript: Transcrip
   const completed = await saveTranscriptCourses(store, transcript, selected, user.startingSemester.trim().toLowerCase().replace(/\s+/, "-"));
   try {
     return await transcriptRequest("CONFIRM", { document_id: transcript.document_id, row_ids: selected, completed_course_ids: completed });
-  } catch (error) {
-    throw Error(`Courses saved to Planner. Transcript search confirmation needs retry: ${(error as Error).message}`);
+  } catch {
+    throw Error("Your courses were saved to Planner, but CourseRadar couldn't finish updating your transcript. Try again.");
   }
 }
 
@@ -292,7 +292,7 @@ function TranscriptManager({ user, setup = false, onSelection }: { user: Account
   if (loadStatus === "error") {
     return (
       <>
-        <p role="alert">We couldn’t load your transcript. Check your connection and try again.</p>
+        <p className="acct-error acct-transcript-error" role="alert">We couldn’t load your transcript. Check your connection and try again.</p>
         <button type="button" className="acct-btn acct-btn-line" onClick={() => setLoadAttempt(attempt => attempt + 1)}>
           Retry
         </button>

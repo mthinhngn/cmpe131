@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { GroupImperativeHandle, Layout } from "react-resizable-panels";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./components/ui/resizable";
 
@@ -25,9 +25,19 @@ export function ExplorerPanels({ view, onViewChange, catalog, week }: {
   const previousView = useRef(view);
   const dragChangedView = useRef(false);
   const [visibleView, setVisibleView] = useState<ExplorerView>(view);
+  const [compact, setCompact] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches);
   const [initialLayout] = useState(readLayout);
   const lastSplit = useRef(initialLayout);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const query = window.matchMedia("(max-width: 760px)");
+    const update = () => setCompact(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   useLayoutEffect(() => {
+    if (compact) return;
     if (dragChangedView.current) {
       dragChangedView.current = false;
       previousView.current = view;
@@ -40,13 +50,18 @@ export function ExplorerPanels({ view, onViewChange, catalog, week }: {
 
     });
     return () => cancelAnimationFrame(frame);
-  }, [view]);
+  }, [view, compact]);
   const resetSplit = () => {
     lastSplit.current = DEFAULT_LAYOUT;
     onViewChange("split");
     requestAnimationFrame(() => group.current?.setLayout(DEFAULT_LAYOUT));
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_LAYOUT)); } catch { /* Optional preference. */ }
   };
+
+  if (compact) return <div ref={workbench} className={`cx-workbench cx-mobile-workbench cx-layout-${view}`}>
+    {view !== "week" && <div className="cx-mobile-catalog">{catalog}</div>}
+    {view !== "catalog" && <div className="cx-week-frame">{week}</div>}
+  </div>;
 
   return <>
     <div ref={workbench} className={`cx-workbench cx-desktop-workbench cx-layout-${visibleView}`}>

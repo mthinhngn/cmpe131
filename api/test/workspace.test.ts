@@ -1,6 +1,6 @@
 import "reflect-metadata";
-import test from "node:test";
-import assert from "node:assert/strict";
+import { test } from "node:test";
+import * as assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { workspaceHash, validateCommand, applyManual, WorkspaceService } from "../src/workspace.service";
 import { PlanningStore } from "../src/planning-engine";
@@ -35,7 +35,7 @@ test("manual operations validate current catalog and preserve completion rules",
 });
 test("database failures never create temporary workspace success", async () => {
   const db = { personalWorkspace: { findUnique: async () => { throw new Error("connection refused"); } } } as unknown as PrismaService;
-  await assert.rejects(() => new WorkspaceService(db).read(`Bearer ${randomBytes(32).toString("hex")}`), /PostgreSQL could not confirm/);
+  await assert.rejects(() => new WorkspaceService(db).read(`Bearer ${randomBytes(32).toString("hex")}`), /CourseRadar couldn't confirm this save/);
 });
 
 test("schedule writes verify the calendar and load the imported section snapshot", async t => {
@@ -59,7 +59,7 @@ test("schedule writes verify the calendar and load the imported section snapshot
   await assert.rejects(() => service.execute(`Bearer ${randomBytes(32).toString("hex")}`, {
     requestId: "calendar-contract", version: 0, kind: "syncPlan",
     args: { baseKind: "setPlan", baseArgs: { id: "course", semester: 1 }, term: "fall-2026", selected: [] },
-  }), /PostgreSQL could not confirm/);
+  }), /CourseRadar couldn't confirm this save/);
   assert.deepEqual(requests, [], "manual scheduling does not depend on the AI service");
   assert.deepEqual(sectionTerms, ["fall-2026"]);
 });
@@ -75,7 +75,7 @@ test("planner-only saves do not wait for calendar or section services", async t 
   await assert.rejects(() => service.execute(`Bearer ${randomBytes(32).toString("hex")}`, {
     requestId: "planner-only", version: 0, kind: "syncPlan",
     args: { baseKind: "setPlan", baseArgs: { id: "course", semester: 1 }, selected: [] },
-  }), /PostgreSQL could not confirm/);
+  }), /CourseRadar couldn't confirm this save/);
 });
 
 test("real PostgreSQL: durable state, tab-only chat, Undo, isolation, duplicate delivery, conflicts and restart", { skip: process.env.WORKSPACE_DB_TEST !== "1" }, async () => {

@@ -69,7 +69,7 @@ export function RoadmapContext({ program, onProgramChange, edition, progress }: 
 
 /** Scroll position of each semester label inside the flow, so the stepper can jump and follow. */
 function semesterNode(index: number) {
-  return document.querySelector<HTMLElement>(`.react-flow__node[data-id="semester-${index + 1}"]`);
+  return document.querySelector<HTMLElement>(`.react-flow__node[data-id="semester-${index + 1}"], .rf-mobile-term[data-semester-index="${index + 1}"]`);
 }
 
 function useSemesterSpy(count: number) {
@@ -112,7 +112,7 @@ function useSemesterSpy(count: number) {
     const began = performance.now();
     const ease = (t: number) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     cancelAnimationFrame(glide.current);
-    const label = node.querySelector<HTMLElement>(".rf-semester-label");
+    const label = node.querySelector<HTMLElement>(".rf-semester-label, :scope > header");
     const step = (now: number) => {
       const t = Math.min(1, (now - began) / duration);
       window.scrollTo(0, start + distance * ease(t));

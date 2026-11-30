@@ -196,7 +196,15 @@
 .bo-ring .c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; animation: bo-fade calc(900ms * var(--spd)) var(--heavy) calc(700ms * var(--spd)) both; }
 .bo-ring .c b { font: var(--h-weight) calc(var(--ring-size) * 0.135)/1 var(--display); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
 .bo-ring .c b small { font-size: 0.5em; color: var(--gray); }
-.bo-ring .c > span { max-width: calc(var(--ring-size) * 0.58); justify-self: center; margin-top: 4px; font-size: calc(12px * var(--fs)); line-height: 1.35; text-wrap: balance; color: var(--faint); }
+.bo-ring .c > span {
+  width: calc(var(--ring-size) * 0.58);
+  justify-self: center;
+  margin: 6px auto 0;
+  font-size: calc(10.5px * var(--fs));
+  line-height: 1.2;
+  text-wrap: balance;
+  color: var(--faint);
+}
 @keyframes bo-fade { from { opacity: 0; transform: translateY(8px); } }
 .bo-slist { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .bo-slist li { width: 100%; display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; align-items: center; padding: 6px 8px; border: 0; border-radius: 7px; background: none; text-align: left; font-size: calc(13.5px * var(--fs)); cursor: pointer; transition: background-color calc(380ms * var(--spd)) var(--heavy), opacity calc(380ms * var(--spd)) var(--heavy); }
