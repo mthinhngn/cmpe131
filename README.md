@@ -127,38 +127,67 @@ cmpe131/
 
 ## Quickstart
 
+Use Node.js 24+, Python 3.11+, and Docker Compose. Run these commands in Bash or Git Bash on Windows. Use `python3` to create the virtual environment if your system has no `python` command.
+
 ```bash
 # 1. Install
 git clone https://github.com/mthinhngn/cmpe131.git
 cd cmpe131
-npm install
-npm --prefix api install
+npm ci
+npm --prefix api ci
+python -m venv .venv
+source .venv/bin/activate  # On Windows, use source .venv/Scripts/activate instead.
 python -m pip install -r agent_service/requirements.txt -r scripts/requirements-import.txt
-npx playwright install chromium --only-shell
 
-# 2. Environment (add OPENAI_API_KEY, GROQ_API_KEY, TAVILY_API_KEY to .env)
+# 2. Copy the local environment files
 cp .env.example .env
 cp api/.env.example api/.env
 
-# 3. Databases (first time only)
+# 3. Set up the databases and load the included SJSU requirements
 docker compose up -d --wait postgres users-postgres
-cd api && npm run clients:generate && npx prisma migrate deploy && npm run users:migrate && npm run prisma:seed && cd ..
+(cd api && npm run clients:generate && npx prisma migrate deploy && npm run users:migrate && npm run prisma:seed)
+python -B -m scripts.import_requirements --write
 
-# 4. SJSU data (first time only)
-python scripts/import_sjsu.py --write-db               # courses + Fall 2026 to Spring 2027 schedules
-node scripts/collect_sjsu_programs.mjs                 # program pages
-node scripts/collect_sjsu_roadmaps.mjs
-node scripts/collect_sjsu_program_courses.mjs
-python scripts/import_sjsu_programs.py --write-db      # all majors
-python scripts/import_sjsu_programs.py --elective-source api/prisma/data/technical-electives-2026-2027.json --write-db   # CMPE/SE technical electives
-python -B -m scripts.import_requirements --write       # requirement tables
-python scripts/build_kimi_catalog.py --embed           # assistant catalog search (uses OpenAI)
-
-# 5. Run everything, then open http://localhost:5175
+# 4. Start the app
 npm run dev:all
 ```
 
-Or run each part in its own terminal:
+Open http://localhost:5175. The seed includes Computer Engineering and Software Engineering. To plan without signing in, choose your program under **Account → Guest workspace**. Browsing and manual planning work without AI keys.
+
+### Add more SJSU data
+
+Run the import commands from the repo root with the virtual environment activated.
+
+Import the public Fall 2026 through Spring 2027 schedules, then rebuild requirement matches from the imported sections. These commands need access to SJSU. If a download fails, you can keep using the seeded app and rerun the import later.
+
+```bash
+python scripts/import_sjsu.py --schedules-only --write-db
+python -B -m scripts.import_requirements --write
+```
+
+To add the full program directory and roadmaps, run the collectors in order. If a collector fails, rerun it before continuing.
+
+```bash
+npx playwright install chromium --only-shell
+node scripts/collect_sjsu_programs.mjs
+node scripts/collect_sjsu_roadmaps.mjs
+node scripts/collect_sjsu_program_courses.mjs
+python scripts/import_sjsu_programs.py --write-db
+python scripts/import_sjsu_programs.py --elective-source api/prisma/data/technical-electives-2026-2027.json --write-db
+python -B -m scripts.import_requirements --write
+```
+
+### Enable the AI assistant
+
+Set `OPENAI_API_KEY` and `GROQ_API_KEY` in `.env` and restart the app. Set `TAVILY_API_KEY` to enable web search. After importing SJSU data, you can build the assistant's semantic catalog index with paid OpenAI embeddings.
+
+```bash
+python scripts/build_kimi_catalog.py --embed
+```
+
+### Run services individually
+
+Activate the virtual environment in the terminal that runs the assistant.
 
 ```bash
 docker compose up -d postgres users-postgres   # databases
