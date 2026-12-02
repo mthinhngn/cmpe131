@@ -6,11 +6,8 @@ header .cr-header-brand.cr-header-brand {
   letter-spacing:-.04em; white-space:nowrap; text-decoration:none;
 }
 header .cr-header-brand .cr-header-brand-mark {
-  display:block; width:24px; height:24px; min-width:24px; flex:0 0 24px;
-  overflow:visible; color:#0055a2;
-  stroke:currentColor; stroke-width:1.55;
+  display:block; flex:0 0 24px;
 }
-header .cr-header-brand .cr-header-brand-blip { fill:#e5a823; }
 header .cr-header-brand .cr-header-brand-name {
   display:inline; font:inherit; letter-spacing:inherit; color:#20252a; margin:0; padding:0;
 }
