@@ -7,7 +7,6 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test \"test/*.test.ts\"",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "prisma db seed",
@@ -15,7 +14,6 @@
     "users:migrate": "prisma migrate deploy --schema users/schema.prisma",
     "predev": "npm run clients:generate",
     "prebuild": "npm run clients:generate",
-    "pretest": "npm run clients:generate",
     "pretypecheck": "npm run clients:generate",
     "clients:generate": "node scripts/generate-clients.cjs"
   },

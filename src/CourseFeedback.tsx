@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiEndpoint } from "./api";
 import { useAuth } from "./AuthContext";
+import "./course-feedback.css";
 
 type Item = { id: number; rating: number; comment: string; createdAt: string };
 type Feedback = { count: number; average: number | null; items: Item[] };

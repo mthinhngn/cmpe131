@@ -699,7 +699,8 @@ class Availability:
             except ValueError:
                 schedule_status = 'unknown'
         return {'code': row['code'], 'term': term.id, 'prerequisites': {'status': status, 'missing_codes': missing, 'missing_course_ids': missing_ids},
-                'conflicts': conflicts, 'schedule_status': schedule_status, 'already_completed': cid in completed,
+                'conflicts': conflicts, 'schedule_status': schedule_status,
+                'checked_class_numbers': [r['classNumber'] for r in chosen], 'already_completed': cid in completed,
                 'already_planned': any(p['course_id'] == cid for p in context.get('plan', [])),
                 'validation_notes': 'Checks recorded course ordering and meeting overlaps, not degree eligibility or transfer equivalencies.',
                 'source_url': row.get('catalog_url'), 'fetched_at': str(row.get('fetched_at') or '') or None}

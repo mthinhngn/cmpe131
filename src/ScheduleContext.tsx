@@ -96,7 +96,7 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => { generation.current++; waiting.current?.(null); }, []);
 
   const coordinate: PlanCoordinator = async (kind, args, save) => {
-    if (kind === "agentAction" && ["open_course", "apply_plan_changes", "set_course_sections"].includes(args.action.kind)) return save(kind, args);
+    if (kind === "agentAction" && ["open_course", "apply_plan_changes", "set_course_sections", "mark_course_completed"].includes(args.action.kind)) return save(kind, args);
     // Plain planner moves queue behind earlier saves; only an open section choice blocks other changes.
     if (!args.chooseAgain) {
       const active = latest.current.catalog;

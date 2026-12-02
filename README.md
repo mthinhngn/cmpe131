@@ -1,154 +1,205 @@
+<p align="center">
+  <img src="public/favicon.svg" width="120" alt="Course Radar">
+</p>
+
 # Course Radar
 
-Course Radar helps SJSU students explore catalog courses, track completed courses, plan semesters, and choose sections for a weekly schedule. Plans are personal planning aids; official SJSU requirements and enrollment information remain authoritative.
+### Plan your SJSU degree in one place
 
-Live site: https://cmpe131.vercel.app
+![SJSU schedule refresh](https://github.com/mthinhngn/cmpe131/actions/workflows/sjsu-schedule-refresh.yml/badge.svg)
+![Node.js](https://img.shields.io/badge/Node.js-24+-339933.svg)
+![Python](https://img.shields.io/badge/Python-3.11+-3776AB.svg)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1.svg)
 
-## Scope
+> **Live site:** [cmpe131.vercel.app](https://cmpe131.vercel.app)
 
-| Page | URL | What it does |
-| --- | --- | --- |
-| Home | `/` | Product introduction with an animated preview |
-| Overview | `/overview` | Program progress at a glance |
-| Schedule | `/schedule` | Browse sections and build a weekly calendar |
-| Planner | `/planner` | Place courses into semesters |
-| Roadmap | `/roadmap` | Prerequisite map and requirement choices |
-| Account | `/account` | Profile, program preferences, and sign-in |
+Course Radar helps SJSU students **browse courses**, **track what they've completed**, **plan semesters**, and **build a weekly schedule**. A built-in **AI assistant** answers course and requirement questions and can edit the plan for you.
 
-- Covers SJSU catalog and program data, with dated section snapshots (not live seat availability).
-- Guest mode works without an account; guest and account workspaces are kept separate.
-- One in-app assistant (`ChatWidget`) can answer questions and make planner changes.
+## How it fits together
 
-## Tech stack
+```mermaid
+flowchart TB
+  subgraph Browser["Browser · React app :5175"]
+    direction LR
+    Overview["Overview<br/>degree progress"]
+    Schedule["Schedule<br/>weekly calendar"]
+    Planner["Planner<br/>semester plan"]
+    Roadmap["Roadmap<br/>prerequisite map"]
+    Chat["Chat panel<br/>AI assistant"]
+  end
 
-| Layer | Technology |
-| --- | --- |
-| Frontend | React 19, TypeScript, Vite, plain CSS, React Flow |
-| Backend API | NestJS, Prisma |
-| Databases | PostgreSQL 17: one for catalog and guest data, one for accounts |
-| Assistant | Python, FastAPI, LangGraph, Groq (model), Tavily (web search) |
-| Local infrastructure | Docker Compose (databases) |
-| Hosting | Vercel |
+  API["NestJS API :3004<br/>catalog · plans · schedules · accounts"]
+  Advisor(("AI assistant<br/>FastAPI :8000<br/>LangGraph + OpenAI"))
 
-## Run it locally
+  subgraph Helpers["Assistant helpers"]
+    direction TB
+    Action["Course Action<br/>Groq"]
+    Web["Web Search<br/>Groq + Tavily"]
+    RAG["Catalog search<br/>LlamaIndex"]
+  end
 
-### 1. Requirements
+  subgraph Data["PostgreSQL 17 · Docker"]
+    direction TB
+    CatalogDB[("Catalog DB<br/>courses · sections · pgvector")]
+    UsersDB[("Accounts DB<br/>users · saved plans")]
+  end
 
-- Node.js 24+
-- Docker Desktop (running)
-- Python 3.11+ (only for the assistant)
-
-### 2. Install
-
-From the project root:
-
-```sh
-npm install
-npm --prefix api install
-python -m pip install -r agent_service/requirements.txt   # optional, assistant only
+  Browser <-->|"/api"| API
+  Chat <-->|"/agent"| Advisor
+  Advisor --> Helpers
+  API --> Data
+  Helpers -.->|"reads catalog"| Data
 ```
 
-### 3. Environment files
+## Which part handles what?
 
-```sh
-cp .env.example .env               # Windows PowerShell: Copy-Item .env.example .env
-cp api/.env.example api/.env       # Windows PowerShell: Copy-Item api/.env.example api/.env
+```mermaid
+flowchart TD
+  Q{"What did the student ask?"}
+  Q -->|"course info /<br/>prerequisites"| Course["Catalog lookup<br/>course details from the database"]
+  Q -->|"requirement /<br/>GE area"| Req["Requirement tables<br/>lists the courses that count"]
+  Q -->|"sections /<br/>seats / times"| Sec["Section snapshot<br/>table of every section"]
+  Q -->|"can I take it?"| Fit["Fit check<br/>prerequisites + timetable"]
+  Q -->|"reviews /<br/>professors"| Web["Web Search agent<br/>Tavily · Reddit · RateMyProfessors"]
+  Q -->|"policy /<br/>general questions"| RAG["LlamaIndex<br/>catalog search"]
+  Q -->|"change my plan"| Past{"Past term?"}
+  Past -->|"yes"| Done["Mark course completed"]
+  Past -->|"no"| Move["Add · move · remove<br/>in Planner"]
+  Done & Move --> Save["Browser saves through<br/>the workspace API, then<br/>the assistant confirms"]
 ```
 
-The examples already match the local Docker databases and ports, so the only thing to add is your own keys:
+## What's inside
 
-| Where | Setting | Needed for |
-| --- | --- | --- |
-| `.env` | `OPENAI_API_KEY` | The assistant (advisor and answers) |
-| `.env` | `GROQ_API_KEY` | The assistant (Course Action and Web Search agents) |
-| `.env` | `TAVILY_API_KEY` | The assistant's web search |
-| `api/.env` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional: "Sign in with Google" (email accounts work without it) |
+| Feature | Description |
+|---|---|
+| **Overview** | Degree progress at a glance. |
+| **Schedule** | Browse sections and build a weekly calendar. |
+| **Planner** | Place courses into semesters. |
+| **Roadmap** | Prerequisite map and requirement choices. |
+| **Assistant** | Answers course questions and adds, moves, removes, or completes courses in your plan. |
 
-Without the assistant keys, the rest of the app still works. Never commit `.env` files or put secrets in `VITE_` variables.
+## Agent flow
 
-### 4. Database (first time only)
+What happens to one chat message:
 
-```sh
+```mermaid
+flowchart TD
+  Msg["Student message<br/>+ current plan"] --> Advisor["Advisor<br/>LangGraph + OpenAI"]
+  Advisor <-->|"looks up facts"| Tools["Read tools<br/>catalog · sections · requirements<br/>LlamaIndex · web search · reviews"]
+  Advisor --> Decide{"What does the<br/>student need?"}
+
+  Decide -->|"missing info"| Ask["Ask the student"]
+
+  Decide -->|"an answer"| Verify{"Verifier<br/>matches sources?"}
+  Verify -->|"yes"| Answer["Answer with sources"]
+  Verify -->|"no"| Unsure["Say what could<br/>not be verified"]
+
+  Decide -->|"a plan change"| Intent{"Intent check<br/>matches request?"}
+  Intent -->|"no"| NoChange["No change made,<br/>ask to restate"]
+  Intent -->|"yes"| Action["Course Action<br/>checks course, term,<br/>prerequisites"]
+  Action -->|"past term"| Done["Mark completed"]
+  Action -->|"future term"| Move["Add · move · remove"]
+  Done & Move --> Save["Browser saves through<br/>the workspace API"]
+  Save --> Ack{"Save<br/>confirmed?"}
+  Ack -->|"yes"| Confirm["Tell the student<br/>it's done"]
+  Ack -->|"no"| Failed["Report what<br/>was not saved"]
+```
+
+## Tech Stack
+
+- **Frontend:** React 19, TypeScript, Vite, React Router, React Flow, React Markdown
+- **Backend:** NestJS, Prisma, Express, Google Sign-In
+- **Database:** PostgreSQL 17 (two databases: catalog and accounts), pgvector
+- **AI assistant:** Python, FastAPI, Uvicorn, LangGraph, LangChain, LlamaIndex
+- **AI services:** OpenAI, Groq, Tavily, Langfuse
+
+## Project layout
+
+```
+cmpe131/
+├── src/              # React frontend (pages, planner, schedule, chat panel)
+├── api/              # NestJS API + Prisma schemas
+├── agent_service/    # Python AI assistant
+├── scripts/          # SJSU data import
+├── public/           # Static assets and home page animation
+└── docker-compose.yml
+```
+
+## Quickstart
+
+Use Node.js 24+, Python 3.11+, and Docker Compose. Run these commands in Bash or Git Bash on Windows. Use `python3` to create the virtual environment if your system has no `python` command.
+
+```bash
+# 1. Install
+git clone https://github.com/mthinhngn/cmpe131.git
+cd cmpe131
+npm ci
+npm --prefix api ci
+python -m venv .venv
+source .venv/bin/activate  # On Windows, use source .venv/Scripts/activate instead.
+python -m pip install -r agent_service/requirements.txt -r scripts/requirements-import.txt
+
+# 2. Copy the local environment files
+cp .env.example .env
+cp api/.env.example api/.env
+
+# 3. Set up the databases and load the included SJSU requirements
 docker compose up -d --wait postgres users-postgres
-cd api
-npm run clients:generate
-npx prisma migrate deploy
-npm run users:migrate
-npm run prisma:seed
-cd ..
-```
+(cd api && npm run clients:generate && npx prisma migrate deploy && npm run users:migrate && npm run prisma:seed)
+python -B -m scripts.import_requirements --write
 
-This starts both databases, creates the tables, and loads the SJSU catalog data. You don't need to repeat it on later runs.
-
-Optional, for the assistant's requirement answers (GE areas, US1–3 and similar): fill the requirement tables from the loaded schedule and catalog.
-
-```sh
-python -m pip install -r agent_service/requirements.txt
-python -B -m scripts.import_requirements           # dry run: prints what would be imported
-python -B -m scripts.import_requirements --write   # writes the rows
-```
-
-It reads `DATABASE_URL` from `api/.env`. Program-specific requirements also need the checked requirement records file (`--records path/to/checked.json`), which is not in the repository; without it, only campus requirements are imported.
-
-### 5. Start the app
-
-One command starts everything (databases, API, assistant, frontend):
-
-```sh
+# 4. Start the app
 npm run dev:all
 ```
 
-Open **http://localhost:5175**. Press Ctrl+C to stop.
+Open http://localhost:5175. The seed includes Computer Engineering and Software Engineering. To plan without signing in, choose your program under **Account → Guest workspace**. Browsing and manual planning work without AI keys.
 
-Or run each part in its own terminal:
+### Add more SJSU data
 
-| Part | Command | Port |
-| --- | --- | --- |
-| Databases | `docker compose up -d postgres users-postgres` | 5432, 5433 |
-| Backend API | `npm --prefix api run dev` | 3004 |
-| Assistant (optional) | `npm run agent:dev` | 8000 |
-| Frontend | `npm run dev -- --port 5175 --strictPort` | 5175 |
+Run the import commands from the repo root with the virtual environment activated.
 
-The frontend needs the backend API running; the assistant is optional.
+Import the public Fall 2026 through Spring 2027 schedules, then rebuild requirement matches from the imported sections. These commands need access to SJSU. If a download fails, you can keep using the seeded app and rerun the import later.
 
-## Rebuild the 2026–2027 SJSU program dataset
+```bash
+python scripts/import_sjsu.py --schedules-only --write-db
+python -B -m scripts.import_requirements --write
+```
 
-Run these commands from the repository root. Each collector reads the public SJSU catalog.
-Collect programs and roadmaps before courses so the course scan includes links from both.
+To add the full program directory and roadmaps, run the collectors in order. If a collector fails, rerun it before continuing.
 
-```sh
-npm ci
+```bash
 npx playwright install chromium --only-shell
-python -m pip install -r scripts/requirements-import.txt
 node scripts/collect_sjsu_programs.mjs
 node scripts/collect_sjsu_roadmaps.mjs
 node scripts/collect_sjsu_program_courses.mjs
-python scripts/import_sjsu_programs.py
+python scripts/import_sjsu_programs.py --write-db
+python scripts/import_sjsu_programs.py --elective-source api/prisma/data/technical-electives-2026-2027.json --write-db
+python -B -m scripts.import_requirements --write
 ```
 
-Check that each collector reports all pages saved before starting the next command.
-If a collection fails, rerun it to resume. Outputs and fetch reports are under
-`data/sjsu/2026-2027/programs/`. Use a fresh checkout for a fresh snapshot.
-The final command writes `normalized.json` locally and prints the program,
-missing-source, and official-roadmap counts. Check for a nonzero program count
-and zero missing sources.
+### Enable the AI assistant
 
-## Tests
+Set `OPENAI_API_KEY` and `GROQ_API_KEY` in `.env` and restart the app. Set `TAVILY_API_KEY` to enable web search. After importing SJSU data, you can build the assistant's semantic catalog index with paid OpenAI embeddings.
 
-```sh
-npm test                  # frontend logic
-npm run build             # type check and production build
-npm --prefix api test     # backend
-npm run agent:test        # assistant
+```bash
+python scripts/build_kimi_catalog.py --embed
 ```
 
-## Troubleshooting
+### Run services individually
 
-- **Port already in use:** another copy of the service is running. Stop it, or reuse it.
-- **Database connection error:** make sure Docker Desktop is running and the URLs in `api/.env` match step 3.
-- **Page shows HTML instead of data (`Unexpected token '<'`):** the API isn't reachable. Start it with `npm run dev:all`.
+Activate the virtual environment in the terminal that runs the assistant.
 
-## More documentation
+```bash
+docker compose up -d postgres users-postgres   # databases
+npm --prefix api run dev                       # API
+npm run agent:dev                              # assistant
+npm run dev -- --port 5175 --strictPort        # frontend
+```
 
-- [PRODUCT.md](PRODUCT.md): product behavior and constraints
-- [DESIGN.md](DESIGN.md): visual design system
+## Documentation
+
+| Doc | Topic |
+|---|---|
+| [PRODUCT.md](PRODUCT.md) | Product behavior |
+| [DESIGN.md](DESIGN.md) | Visual design |
+| [IMPLEMENTATION.md](IMPLEMENTATION.md) | Change notes |

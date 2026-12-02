@@ -1,5 +1,12 @@
 # Course Radar project guidance
 
+## Changes, pushes, and pull requests
+
+- When reporting changes, list each file you changed with its line counts in `+N / -N` format. Include added and deleted files. Before requesting push or PR approval, show the same breakdown for the full set of changes that would go out.
+- Ask for and wait for my explicit approval before pushing to any remote branch or creating any pull request, including a draft. In the approval request, name the target branch and show what would be sent.
+- I write my own PR titles, descriptions, templates, GitHub comments, and comment headings. Ask before drafting or editing any of that on my behalf. Use the wording I provide and ask before changing it.
+- When I ask for wording help, write comments and headings in plain, natural language. Be specific about the change or concern and avoid boilerplate. Keep code comments short and explain why the code does something when that would help the reader.
+
 ## UI component source
 
 For UI component work, follow the project ui-flow skill. The official shadcn/ui source is available in `.references/shadcn-ui/`; run `npm run ui:sync` if it is missing.

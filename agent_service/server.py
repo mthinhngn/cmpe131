@@ -21,8 +21,8 @@ from fastapi import FastAPI, HTTPException, Query, Request, Response
 from langgraph.types import Command
 from .catalog import CatalogRepository
 from .contracts import MessageInput, ActionInput, ContextInput
-from .graph import create_graph, create_runtime_graph, request_state, turn_state, OPENAI_MODEL_ID
-from .kimi_budget import Budget, active_budget
+from .graph import create_runtime_graph, turn_state, OPENAI_MODEL_ID
+from .kimi_budget import Budget, BudgetExhausted, active_budget
 from .kimi_contracts import KimiHistory, KimiDecision
 from .memory_repository import PostgresMemory, learn
 from .identity import owner as resolve_owner
@@ -33,8 +33,6 @@ from .evidence import progress_callback
 from .professor_ratings import professor_ratings
 
 transcript_service = TranscriptService(CatalogRepository())
-
-load_dotenv(Path(__file__).resolve().parents[1] / ".env", encoding="utf-8-sig")
 
 
 class RequestUsage(BaseCallbackHandler):
@@ -168,6 +166,7 @@ class RequestManager:
         progress_token = progress_callback.set(progress)
         started = time.monotonic()
         output = {}
+        budget_limit = None
         config = {"configurable": {"thread_id": record["thread_id"]}, "recursion_limit": 100, "metadata": {"request_id": record["request_id"], "langfuse_session_id": record["thread_id"]}}
         usage = RequestUsage()
         config['callbacks'] = [usage]
@@ -191,6 +190,7 @@ class RequestManager:
             scope.__enter__()
         try:
             output = self.graph.invoke(value, config=config)
+            budget_limit = output.get('advisor_metrics', {}).get('budget_limit')
             with self.lock:
                 record["events"] = output.get("events", [])
                 record['citations'] = output.get('citations', [])
@@ -224,18 +224,43 @@ class RequestManager:
                     record['memory_status'] = 'failed'
                     record['reply'] += '\nConversation memory could not be saved; no action was retried.'
                 self.next_request(record)
+        except BudgetExhausted as exc:
+            budget_limit = exc.limit
+            with self.lock:
+                record['advisor_metrics'] = {'budget_limit': budget_limit, 'provider_usage': usage.by_model}
+                next_step = 'Check your planner for saved changes before trying again.' if isinstance(value, Command) else 'Please narrow the request and try again.'
+                record.update(status='failed', reply=f'I reached the request limit before finishing. {next_step}', action=None)
+                self.next_request(record)
         except Exception as exc:
             # Do not expose model/provider error payloads or database credentials.
-            log.warning("Agent run failed (%s).", type(exc).__name__)
+            log.warning("Agent run failed (%s). request_id=%s", type(exc).__name__, record['request_id'])
             with self.lock:
                 record['advisor_metrics'] = {'provider_usage': usage.by_model}
                 usage.on_llm_error(exc)
                 if usage.billing_error:
                     record['advisor_metrics']['billing_error'] = usage.billing_error
-                message = "The AI provider's rate limit was reached. Please wait a minute, then send the request again. No automatic retry was made." if type(exc).__name__ == "RateLimitError" else f"The agent could not complete this request ({type(exc).__name__}). Check the local service connection and try again."
+                message = "The AI provider's rate limit was reached. Please wait a minute, then send the request again. No automatic retry was made." if type(exc).__name__ == "RateLimitError" else "The assistant ran into an error while processing this request. Please try again."
+                from .course_action_agent import partial_failure_reply
+                # A child graph may fail after persisting receipts that have not reached its parent yet.
+                def saved_states(snapshot):
+                    yield snapshot.values
+                    for task in snapshot.tasks:
+                        if task.state and hasattr(task.state, 'values'):
+                            yield from saved_states(task.state)
+                try:
+                    states = list(saved_states(self.graph.get_state(config, subgraphs=True)))
+                    state = max(states, key=lambda s: len(s.get('outcomes', [])))
+                    reason = 'Request budget exhausted; remaining changes were not attempted.' if isinstance(exc, ValueError) and str(exc).startswith('Request budget exhausted') else f'The agent stopped ({type(exc).__name__}); remaining changes were not attempted.'
+                    message = partial_failure_reply(state, reason) or message
+                except Exception:
+                    log.warning('Could not recover action receipts from checkpoint.')
                 record.update(status="failed", reply=message, action=None)
                 self.next_request(record)
         finally:
+            if budget_limit is not None:
+                log.warning('Agent request limit reached. request_id=%s phase=%s limit=%s decisions_left=%d tool_calls_left=%d',
+                            record['request_id'], 'resume' if isinstance(value, Command) else 'initial',
+                            budget_limit, budget.decisions, budget.tool_calls)
             if not isinstance(value, Command):
                 metrics = output.get('advisor_metrics', {})
                 trace_event('kimi.turn', 'Turn completed.', trace_id=record['trace_id'], metadata={

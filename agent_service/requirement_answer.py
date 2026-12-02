@@ -375,27 +375,17 @@ def requirement_table(evidence):
                 name = course.get('title')
                 condition = f" · {course['condition']}" if course.get('condition') and shared is None else ''
                 lines.append(f"- **{course['code']}**{': ' + name if name else ''} ({status}){condition}")
+                if not course.get('condition'):
+                    lines.extend(f"  - Section {s.get('section') or '—'} (#{s['class_number']}): {s['eligibility_condition']}"
+                                 for s in sections if s.get('eligibility_condition'))
             if shared:
                 lines += ['', shared]
         else:
             lines = [title, '', '| Course | Units and conditions |', '| --- | --- |']
-        for course in ([] if term else courses):
-            parts = []
-            for s in sorted(course['sections'], key=lambda s: (s.get('section') or '', s['class_number'])):
-                dated = data.get('sourceUpdatedOn') or data.get('fetched_at')
-                seats = f"{s['open_seats']} open" if s['seats_known'] and dated else 'seats unknown'
-                when = ' '.join(p for p in (s.get('days'), s.get('times')) if p and p != 'TBA') or 'TBA'
-                if data.get('query', {}).get('modes') and s.get('mode'):
-                    when = f"{s['mode']} · {when}"
-                tags = ' · ' + ', '.join(s['designations']) if s.get('designations') else ''
-                condition = f" · {s['eligibility_condition']}" if s.get('eligibility_condition') else ''
-                parts.append(f"{s.get('section') or '—'} (#{s['class_number']}) · {when} · {seats}{tags}{condition}")
-            name = f"**{_cell(course['code'])}**"
-            condition = course.get('condition')
-            right = '; '.join(parts) if term else f"{course['units']} units" if course.get('units') else 'Units unverified'
-            if condition:
-                right += f" · {condition}"
-            lines.append(f"| {name} | {_cell(right)} |")
+            for course in courses:
+                units = f"{course['units']} units" if course.get('units') else 'Units unverified'
+                condition = f" · {course['condition']}" if course.get('condition') else ''
+                lines.append(f"| **{_cell(course['code'])}** | {_cell(units + condition)} |")
     if term and courses and data.get('listed_not_offered') and not data.get('open_only'):
         lines += ['', f"Listed but without a {term} section: {', '.join(data['listed_not_offered'])}."]
     if data.get('zero_seat_courses'):

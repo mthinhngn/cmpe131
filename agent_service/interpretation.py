@@ -33,7 +33,7 @@ PlannerTarget = Annotated[NumberedSemester | CalendarTerm | RelativeTerm, Field(
 
 
 class ActionIntent(Contract):
-    kind: Literal['find_course', 'open_course', 'add_course_to_plan', 'remove_course_from_plan', 'move_course_in_plan']
+    kind: Literal['find_course', 'open_course', 'add_course_to_plan', 'remove_course_from_plan', 'move_course_in_plan', 'mark_course_completed']
     course_query: str = Field(min_length=1, max_length=200, description="Catalog code/title, or selected for the visible course. Resolve references using preceding actions/conversation.")
     source: PlannerTarget | None = Field(default=None, description="Explicit origin for remove/move; absent means the existing entry. Never a destination.")
     destination: PlannerTarget | None = Field(default=None, description="Requested destination for add/move. A statement about the student's current slot is not a destination. Leave missing when unspecified; never convert calendar terms to numbers.")
@@ -60,6 +60,11 @@ class ActionIntent(Contract):
         if self.kind == 'remove_course_from_plan': term, source_term = source_term, None
         return dict(kind=self.kind, course_query=self.course_query, semester_slot=slot,
                     term=term, source_semester_slot=source_slot, source_term=source_term, read_tools=[])
+
+
+class StudentActionIntent(ActionIntent):
+    # Completion is derived by code after comparing the requested term, never selected by the model.
+    kind: Literal['find_course', 'open_course', 'add_course_to_plan', 'remove_course_from_plan', 'move_course_in_plan']
 
 
 class Interpretation(Contract):

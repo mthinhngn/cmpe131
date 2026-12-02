@@ -7,11 +7,11 @@ export type AgentContext = {
   plan: { course_id: string; semester_slot: PlanSlot; status: "planned" | "in-progress" }[];
   term_to_slot: Record<string, number>; revision: string; semester_count: number;
   starting_term: string | null; named_terms: string[]; semester_slots?: number[]; workspace_revision?: number;
-  capabilities?: ("apply_plan_changes" | "set_course_sections")[];
+  capabilities?: ("apply_plan_changes" | "set_course_sections" | "mark_course_completed")[];
   selected_sections?: Record<string, string[]>;
 };
 export type CourseAction = {
-  kind: "open_course" | "add_course_to_plan" | "remove_course_from_plan" | "move_course_in_plan"; course_id: string; course_code: string;
+  kind: "open_course" | "add_course_to_plan" | "remove_course_from_plan" | "move_course_in_plan" | "mark_course_completed"; course_id: string; course_code: string;
   action_id: string; tool_call_id: string; expected_revision: string; program_id: string;
   semester_slot?: PlanSlot; target_term?: { season: string; year: number };
   source_semester_slot?: PlanSlot | null; previous_semester_slot?: PlanSlot;
