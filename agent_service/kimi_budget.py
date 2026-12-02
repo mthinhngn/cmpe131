@@ -6,6 +6,12 @@ from dataclasses import dataclass
 active_budget = ContextVar('kimi_budget', default=None)
 
 
+class BudgetExhausted(ValueError):
+    def __init__(self, limit):
+        self.limit = limit
+        super().__init__('Request budget exhausted; no further actions were attempted.')
+
+
 @dataclass
 class Budget:
     searches: int = 3
@@ -20,8 +26,9 @@ class Budget:
         return self
 
     def spend(self, kind):
-        if time.monotonic() >= self.deadline or getattr(self, kind) <= 0:
-            raise ValueError('Request budget exhausted; no further actions were attempted.')
+        ensure_time(self)
+        if getattr(self, kind) <= 0:
+            raise BudgetExhausted(kind)
         setattr(self, kind, getattr(self, kind) - 1)
 
 
@@ -33,7 +40,7 @@ def charge(kind, deadline):
     return deadline
 
 
-def ensure_time():
-    budget = active_budget.get()
+def ensure_time(budget=None):
+    budget = budget if budget is not None else active_budget.get()
     if budget and time.monotonic() >= budget.deadline:
-        raise ValueError('Request budget exhausted; no further actions were attempted.')
+        raise BudgetExhausted('time')

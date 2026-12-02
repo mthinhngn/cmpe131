@@ -11,16 +11,19 @@ from langchain_core.utils.function_calling import convert_to_openai_tool
 from .availability import schedule_turn
 from .evidence import envelope, compact, report_progress, citations_for
 from .kimi_contracts import KimiDecision, PreferenceSignal
-from .interpretation import ActionIntent
+from .interpretation import ActionIntent, StudentActionIntent
 from .web_contracts import Term, WebResult, parse_term, slot_term
 from .web_search_agent import local_today, lookup_input
-from .kimi_budget import charge, ensure_time, active_budget
+from .kimi_budget import BudgetExhausted, charge, ensure_time, active_budget
 from .understanding import NEEDS, RequestUnderstanding
 from .verifier import Claim, verify, render_claims, verify_action_request
 from .professor_ratings import with_rating_summary
-from .requirement_answer import check_term_reply, course_facts_answer, requirement_fallback, requirement_lookups
-from .requirement_query import CAMPUS, CourseCode, MENU_PROMPT, SectionSearch, campus_phrase, question_terms
-from .program_requirements import requirement_question
+from .requirement_answer import (COURSE, check_term_reply, course_facts_answer, is_record, record_conditions,
+                                 requirement_fallback, requirement_lookups)
+from .requirement_query import (CAMPUS, CourseCode, MAJOR_EFFECT_QUESTION, MENU_PROMPT, RequirementFilters, SectionSearch,
+                                broad_group, campus_effect_id, campus_mentions, campus_phrase, campus_selectors, condition_topics,
+                                exact_campus_id, question_terms)
+from .program_requirements import requirement_kind, requirement_question
 
 
 REVIEW_NEEDS = {'instructor_reviews', 'recommendation', 'compare_courses'}
@@ -93,9 +96,13 @@ class Review(Sections):
 
 
 class Change(Arguments):
-    steps: list[ActionIntent] = Field(default_factory=list, max_length=8)
-    group: Literal['none', 'swap', 'replace'] = 'none'
-    course_queries: list[str] = Field(default_factory=list, max_length=2)
+    steps: list[StudentActionIntent] = Field(default_factory=list, max_length=8)
+    group: Literal['none', 'swap', 'replace'] = Field(default='none', description=(
+        'Use swap to exchange the terms of two planned courses. Use replace to remove a planned course '
+        'and put another course in its term. For "replace A with B", select replace.'))
+    course_queries: list[str] = Field(default_factory=list, max_length=2, description=(
+        'For a replacement, list the course to remove first and its replacement second. '
+        'For a swap, list the two courses to exchange.'))
     query: str = Field(default='', max_length=500)
     section_term: str | None = Field(default=None, pattern=r'^(fall|spring)-(19|20|21)\d{2}$')
     section_numbers: list[str] = Field(default_factory=list, max_length=4)
@@ -143,6 +150,7 @@ Use local structured data for catalog and student facts. Use course_research for
 Answer: Lead with the useful answer or recommendation and its reasons. Distinguish sourced facts, student opinions and your own judgement. A recommendation is your inference from evidence; sources need not state the recommendation. Choose reasonable assumptions when preferences are missing and offer alternatives when useful. Missing reviews or other information limits confidence, not all advice. If a lookup fails, use remaining evidence and disclose only gaps that affect the answer. Ask only when an ambiguity prevents a useful answer or a requested change; optional preferences can go in follow_up. Assume eligibility for advice-only requests. Do not call check_fit or get_transcript_facts to gate course, section or professor advice; only use them for an explicitly requested eligibility, transcript or personal schedule-fit question. Do not offer prerequisite follow-ups for advice-only requests. Check eligibility only when asked; never infer that missing completions mean the student never took a course.
 Accuracy: Never invent grades, equivalencies, timetable fit, reviews, degree eligibility, dates or URLs. Seat counts come from SJSU's public class schedule; the code footer attributes them and gives SJSU's last-updated date, so write no seat disclaimer of your own (such as 'seats may change' or 'check MySJSU for current status'). Never describe these counts as live or real-time. The footer also points students to MySJSU. Label fallback seats as a dated snapshot and disclose a failed refresh. Section count is offering breadth, not popularity. Never sum seats across sections or course components; for a course with several sections, report how many sections have open seats or the per-section range. Unknown timetable fit remains unknown. Cover every candidate when the user asks for all options; disclose incomplete coverage.
 Actions: only propose_plan_change changes plans, only for an explicit current command. Preserve negation, conditions, references and terms. Use ordered steps for ordinary changes; group=swap/replace with two course_queries for atomic changes; query+section_term+section_numbers for section selection. Leave unused fields empty. For a clear move command, propose move_course_in_plan for any course already on the planner, including completed courses and past destinations. Moving changes only the planner placement and preserves completion. Prerequisites, offerings and seat availability do not gate planner moves. A clear command needs no extra confirmation; ask_user only for missing information, saving missing and draft. Preserve relative wording as relative_term, named season/year as calendar_term, Semester N as numbered_semester; never compute a year from relative wording. Browser save and acknowledgement are required before claiming success. Advice alone never authorizes a change.
+Named course additions, including requests to record courses taken in past terms, must use propose_plan_change. Never clarify whether a past term means completed: code proposes completion for past terms. Completed courses are never added to a semester.
 Presentation: Choose the clearest format for the actual question, not its topic label. Simple facts need a short direct answer; comparisons benefit from compact tables; explanations may use short paragraphs or steps; follow-ups should address the changed preference without repeating the full answer. For section/professor comparisons, usually use a course/term heading, a section table (section, instructor, schedule, seats), a professor comparison when evidence supports it, then a clear choice with reasons and a backup. Omit irrelevant sections. Put each complete table including its heading/header in one claim, so Markdown remains intact.
 Reading order is fixed by code for every answer: an optional heading-only block, then all advice blocks, then fact blocks, then the code-written ratings table, then gaps, then one footer with sources and schedule dates, then follow_up. So the first advice block is the opening line: state the direct answer (the pick, the best option, or the conclusion) with its main reason in one or two sentences, without depending on blocks shown later. A pure lookup with no judgement needs no advice block; then the first fact block must be one sentence that answers in words (for example how many sections exist and whether they have seats) before any table. Say each thing once: never repeat the same details as both a list and a table, and never restate a table's contents in prose. Group information into few complete blocks: one table for several items with comparable details (sections, candidate courses, options), one bullet list for a short enumeration, one short paragraph for an explanation. Never split a table or list into one block per row, item or sentence. When the user asks for options or alternatives, put every candidate with its deciding detail (for example seats, schedule or instructor) in one table or list, then advise. If a request could mean choosing between named options or finding alternatives, answer the likelier reading and offer the other in follow_up.
 When evidence includes professor_ratings, code inserts a Professor ratings table (rating, difficulty, review count) after your fact blocks; do not write your own ratings table, but you may use those values in your reasons, noting they cover all of the professor's courses. Course-specific opinions come only from review extracts. Never rank an unknown instructor as easier based on missing reviews. Disclose if a recommended section is full. Do not copy a canned ranking. Keep tables compact: combine related fields such as days and times into a Schedule column, and include extra columns only when useful to the question. Use short headings, bold key decisions, blank lines and concise paragraphs instead of semicolon-packed lists. No raw HTML, images or favicon links. Code adds one footer with source links and readable schedule dates: do not print ISO timestamps, name the sources, write 'as of' dates or seat-source disclaimers, or repeat a bibliography.
@@ -158,6 +166,34 @@ def clean_schema(node):
         return {('anyOf' if key == 'oneOf' else key): clean_schema(value)
                 for key, value in node.items() if key not in ('title', 'discriminator')}
     return node
+
+
+def validation_message(exc):
+    if isinstance(exc, ValidationError):
+        return '\n'.join(f"{'.'.join(map(str, e['loc'])) or 'arguments'}: {e['msg']}"
+                         for e in exc.errors(include_input=False, include_url=False))
+    return str(exc)
+
+
+PARTIAL_NOTE = 'Some details could not be verified, so I left them out.'
+def salvage(draft, claims, verdict, evidence, outcomes, needs, follow_up=None, *, judge=None, question='', conversation=()):
+    """Retain supported claims, then recheck their meaning without demanding a complete answer."""
+    texts = {c['text'] for c in claims}
+    named = {i['claim'] for i in verdict.get('issues', []) if i['claim'] in texts}
+    survivors = []
+    for claim in claims:
+        if claim['text'] in named:
+            continue
+        text, rendered = render_claims([claim], evidence)
+        if verify(text, rendered, evidence, outcomes, code_only=True)['verdict'] == 'pass':
+            survivors.append(claim)
+    if survivors:
+        partial, rendered = render_claims(survivors, evidence)
+        checked = verify(partial, rendered, evidence, outcomes, judge=judge, question=question,
+                         conversation=conversation, partial=True)
+        if checked['verdict'] == 'pass':
+            return with_rating_summary(rendered, evidence, note=PARTIAL_NOTE), f'partial dropped={len(claims)-len(survivors)} kept={len(survivors)}'
+    return None, 'fallback: no supported partial answer'
 
 
 def past_destinations(decision, context, calendar):
@@ -226,8 +262,7 @@ class AdvisorLoop:
         self.today = today
         self.understander = understander
         self.ratings = ratings
-        # Accepted for existing callers; requirement and section questions are answered by answers.py.
-        self.direct_requirements = False
+        self.direct_requirements = direct_requirements
         self.structured_requirements = structured_requirements
 
     @staticmethod
@@ -417,7 +452,10 @@ class AdvisorLoop:
         """Requirement and section questions: a typed form, a table lookup and a fixed template (agent_service/answers.py)."""
         started = time.monotonic()
         try:
-            done = self.answers.respond(latest, recent, state.get('answer_form'), state['app_context'], state.get('kimi_preferences'))
+            previous_form = state.get('answer_form')
+            if previous_form and previous_form.get('action') and previous_form.get('type') != 'section_pick' and not state.get('pending_clarification'):
+                previous_form = None
+            done = self.answers.respond(latest, recent, previous_form, state['app_context'], state.get('kimi_preferences'))
         except Exception as exc:
             events.append({'node': 'answer.form', 'detail': f'unavailable ({type(exc).__name__}); general advisor answers'})
             return None
@@ -427,12 +465,24 @@ class AdvisorLoop:
         if done.get('declined'):
             return None
         text = done['reply']
-        decision = KimiDecision(kind='answer', group='none', course_queries=[], reply=text[:3000])
+        decision = KimiDecision(kind='course_action' if done.get('direct_steps') else 'answer', group='none', course_queries=[], reply=text[:3000],
+                                steps=done['form']['course_changes'] if done.get('direct_steps') else [])
         metrics = {'model_rounds': 0, 'tool_calls': 0, 'input_tokens': 0, 'output_tokens': 0, 'needs': [done['form']['type']],
                    'ended_by': 'answer_template', 'latency_ms': round((time.monotonic() - started) * 1000)}
-        return {'kimi_decision': decision.model_dump(), 'reply': text, 'error': None, 'steps': [], 'pending_action': None,
-                'pending_clarification': None, 'answer_form': done['form'], 'calendar_cache': state.get('calendar_cache'),
-                'evidence': [], 'citations': [], 'advisor_metrics': metrics, 'advisor_verdicts': [], 'events': events, 'kimi_count': 0}
+        calendar = state.get('calendar_cache')
+        if done.get('direct_steps'):
+            if any(step.kind != 'open_course' and step.destination for step in decision.steps):
+                calendar = self.calendar(calendar)
+            verdict = verify_action_request(latest, decision.model_dump(), self.intent_judge, history=recent,
+                                            context=state['app_context'], today=self.today().isoformat(), calendar=calendar)
+            events.append({'node': 'kimi.authorize', 'detail': verdict['verdict']})
+            if verdict['verdict'] != 'pass':
+                text = 'I could not verify that course change. No changes were made; please specify the course and term.'
+                done['direct_steps'] = []
+                decision = KimiDecision(kind='clarify', group='none', course_queries=[], reply=text)
+        return {'kimi_decision': decision.model_dump(), 'reply': text, 'error': None, 'steps': done.get('direct_steps', []), 'pending_action': None,
+                'pending_clarification': done.get('pending_clarification'), 'answer_form': done['form'], 'calendar_cache': calendar,
+                'evidence': [], 'citations': [], 'advisor_metrics': metrics, 'advisor_verdicts': [], 'events': events}
 
     def _run(self, state):
         ledger, cache, events, verdicts = [], {}, list(state.get('events', [])), []
@@ -442,16 +492,45 @@ class AdvisorLoop:
         latest = next((str(m.content) for m in reversed(conversation) if isinstance(m, HumanMessage)), '')
         previous = state.get('pending_clarification') or {}
         opened = previous if previous.get('kind') == 'open_request' and previous.get('program_id') == state['app_context']['program_id'] else None
+        code_confirmation = opened and opened.get('asked_by') == 'code' and opened.get('missing') == 'confirmation'
         recent = [{'role': 'user' if isinstance(m, HumanMessage) else 'assistant', 'content': str(m.content)} for m in [*(history if len(conversation) <= 1 else []), *conversation]][-6:]
-        if getattr(self, 'answers', None) is not None:
+        if not code_confirmation and getattr(self, 'answers', None) is not None:
+            answered = self._answer_type(latest, recent, state, events)
+            if answered:
+                return answered
+        verdict = self.answers.confirm_reply(latest, opened.get('question')) if code_confirmation and getattr(self, 'answers', None) is not None else None
+        if code_confirmation and verdict == 'other':
+            opened = None
+            code_confirmation = False
+            state['pending_clarification'] = None
+            if (state.get('answer_form') or {}).get('type') != 'section_pick':
+                state['answer_form'] = None
             answered = self._answer_type(latest, recent, state, events)
             if answered:
                 return answered
         try:
-            understanding = self.understander(latest, recent, {k: opened[k] for k in ('question', 'missing')} if opened else None) if self.understander else None
+            if verdict in ('yes', 'no'):
+                understanding = RequestUnderstanding(needs=['plan_change'])
+            else:
+                understanding = self.understander(latest, recent, {k: opened[k] for k in ('question', 'missing')} if opened else None) if self.understander else None
             understanding = RequestUnderstanding.model_validate(understanding) if understanding is not None else None
         except Exception:
             understanding = None
+        if code_confirmation and getattr(self, 'answers', None) is not None:
+            # A dedicated yes/no/other check on the pending question; the general understanding step misreads plain "yes".
+            if verdict in ('yes', 'no', 'other'):
+                understanding = (understanding or RequestUnderstanding(needs=[])).model_copy(
+                    update={'reply_to_open': {'yes': 'confirm', 'no': 'decline', 'other': 'none'}[verdict]})
+                events.append({'node': 'answer.confirm', 'detail': verdict})
+        if code_confirmation and understanding and understanding.reply_to_open not in ('confirm', 'decline'):
+            opened = None
+            state['pending_clarification'] = None
+            if (state.get('answer_form') or {}).get('type') != 'section_pick':
+                state['answer_form'] = None
+            if getattr(self, 'answers', None) is not None:
+                answered = self._answer_type(latest, recent, state, events)
+                if answered:
+                    return answered
         said = campus_phrase(latest, understanding.requirement) if understanding and understanding.requirement in CAMPUS else None
         if said:
             # The requirement field holds the student's words; a menu ID such as "ge-e" in its place matches no lookup.
@@ -462,6 +541,105 @@ class AdvisorLoop:
         state['ratings_in_scope'] = (self._ratings_scope(needs, latest) if understanding else
                                      bool(REVIEW_WORDS.search(latest)) if self.structured_requirements else
                                      not requirement_question(latest))
+        membership = []
+        if self.direct_requirements and not self.structured_requirements and understanding and needs == ['eligibility'] and requirement_kind(understanding.requirement):
+            membership = [code.upper() for code in understanding.courses if COURSE.fullmatch(code.upper())]
+        direct = None
+        offering_after_membership = None
+        topics = condition_topics(latest) if self.direct_requirements and self.structured_requirements else set()
+        if topics == {'units'} and not re.search(r'\b(?:how many|limit|minimum|maximum|units? (?:do|can|are|may|must))\b', latest, re.I):
+            topics = set()
+        condition_question = bool(topics and understanding and not {'recommendation', 'plan_change', 'compare_courses'} & set(needs))
+        direct_tool = 'find_courses_by_requirement'
+        # A supported answer template has already returned. Use scoped evidence for the remaining read-only questions.
+        if self.direct_requirements and understanding and not opened and 'plan_change' not in needs:
+            term = None
+            mode = understanding.requirement_mode or 'catalog'
+            terms = question_terms(latest, self.today()) if self.structured_requirements else set()
+            if len(terms) == 1 and mode != 'completion':
+                term = next(iter(terms))
+                mode = 'offered'
+            if membership and not self.structured_requirements:
+                mode = 'catalog'
+            elif not term and understanding.term_text and mode != 'completion':
+                try:
+                    term = parse_term(understanding.term_text).id
+                except ValueError:
+                    words = understanding.term_text.lower().strip().split()
+                    starts = {'winter': 1, 'spring': 1, 'summer': 6, 'fall': 8}
+                    if ' '.join(words[:-1]) in ('next', 'this coming', 'coming', 'this') and words[-1] in starts:
+                        today = self.today()
+                        term = f'{words[-1]}-{today.year + (today.month >= starts[words[-1]])}'
+                mode = 'offered'
+            if understanding.requirement_open_seats and mode != 'completion':
+                mode = 'seats'
+            if membership or not understanding.term_text or term or mode == 'completion':
+                try:
+                    filters = understanding.requirement_filters
+                    if self.structured_requirements and filters and not (filters.program_list or filters.requirements_all or filters.requirements_any):
+                        if understanding.requirement:
+                            filters = filters.model_copy(update=campus_selectors(understanding.requirement, latest) or
+                                                         {'program_list': understanding.requirement[:200]})
+                    named = [code.upper() for code in understanding.courses if COURSE.fullmatch(code.upper())]
+                    member_question = (len(named) == 1 and (filters or understanding.requirement)
+                                       and set(needs) <= {'eligibility', 'availability', 'course_info', 'requirement_options'}
+                                       and ('eligibility' in needs or re.search(
+                                           r'\b(?:counts?\b|go toward|satisf\w*|fulfill\w*|one of|on .{0,65}list|can i use)\b',
+                                           latest, re.I)))
+                    if filters is None and self.structured_requirements and (needs == ['requirement_options'] or member_question or condition_question):
+                        # Keep the student's requirement words for code to check against the program menu, rather than
+                        # leaving the request to free-form research; a broad group asks which component is meant.
+                        group = None if campus_mentions(latest) else broad_group(latest)
+                        campus = campus_selectors(understanding.requirement, latest) if understanding.requirement else None
+                        if group:
+                            filters = RequirementFilters(requirements_any=group[1])
+                        elif campus:
+                            filters = RequirementFilters(**campus)
+                        elif understanding.requirement:
+                            filters = RequirementFilters(program_list=understanding.requirement[:200])
+                    effect_id = None
+                    if self.structured_requirements and not named and MAJOR_EFFECT_QUESTION.search(latest):
+                        chosen = set((filters.requirements_all + filters.requirements_any) if filters else [])
+                        effect_id = (campus_effect_id(latest) or exact_campus_id(understanding.requirement or '')
+                                     or (next(iter(chosen)) if len(chosen) == 1 else None))
+                    if effect_id:
+                        state['catalog_membership_read'] = True
+                        direct = SectionSearch(requirements_all=[effect_id], program=understanding.requirement_program,
+                                               catalog_year=understanding.requirement_catalog_year).model_dump()
+                        direct_tool = 'search_sections'
+                    elif (understanding.course_presence or
+                          term and re.search(r'\b(?:offered|running|listed|schedule|sections?)\b', latest, re.I)
+                          and not re.search(r'\b(?:seats?|instructors?|times?|days?|morning|afternoon|online)\b', latest, re.I)
+                          ) and len(named) == 1 and set(needs) <= {'course_info', 'availability'}:
+                        direct = CourseFacts(code=named[0], term=term).model_dump()
+                        direct_tool = 'course_facts'
+                    elif filters is not None and (needs == ['requirement_options'] or member_question or condition_question):
+                        filters = filters.normalized_ids()
+                        if not filters.program_list and len(filters.requirements_all + filters.requirements_any) == 1:
+                            exact = exact_campus_id(understanding.requirement)
+                            if exact:
+                                filters = filters.model_copy(update={'requirements_all': [exact], 'requirements_any': []})
+                        if member_question and term and ('availability' in needs or
+                                re.search(r'\b(?:offered|running|schedule|sections?)\b', latest, re.I)):
+                            offering_after_membership = CourseFacts(code=named[0], term=term).model_dump()
+                        if member_question:
+                            state['catalog_membership_read'] = True
+                            filters = RequirementFilters(requirements_all=filters.requirements_all,
+                                                         requirements_any=filters.requirements_any,
+                                                         program_list=filters.program_list, courses=named)
+                        if condition_question and not member_question:
+                            state['catalog_membership_read'] = True
+                        direct = SectionSearch(**{**filters.model_dump(),
+                            'open_seats_only': not (member_question or condition_question) and (mode == 'seats' or filters.open_seats_only)},
+                            term=None if member_question or condition_question else term, completion=mode == 'completion', program=understanding.requirement_program,
+                            catalog_year=understanding.requirement_catalog_year).model_dump()
+                        direct_tool = 'search_sections'
+                        membership = named if member_question else []
+                    elif not self.structured_requirements and (needs == ['requirement_options'] or membership) and understanding.requirement:
+                        direct = Requirement(area=understanding.requirement, term=term, mode=mode,
+                                             program=understanding.requirement_program, catalog_year=understanding.requirement_catalog_year).model_dump()
+                except ValidationError:
+                    pass
         events.append({'node': 'kimi.understand', 'detail': ', '.join(needs) if understanding else 'unavailable'})
         reply_to_open = understanding.reply_to_open if understanding else 'none'
         active_open = opened if reply_to_open in ('answer', 'confirm') else None
@@ -478,9 +656,11 @@ class AdvisorLoop:
         calendar, calendar_checked, pending = None, False, None
         requirement_nudged = False
         calls, revisions, deadline = 0, 0, time.monotonic() + 90
-        if active_budget.get():
-            deadline = min(deadline, active_budget.get().deadline)
+        budget = active_budget.get()
+        if budget:
+            deadline = min(deadline, budget.deadline)
         tool_counts = {}
+        rejected_proposals = set()
         started = time.monotonic()
         metrics = {'model_rounds': 0, 'tool_calls': 0, 'input_tokens': 0, 'output_tokens': 0, 'mutation_proposals': 0, 'user_clarifications': 0,
                    'blocked_proposals': 0, 'first_attempt_valid': None, 'proposal_validation_errors': 0, 'needs': needs, 'reply_to_open': reply_to_open}
@@ -499,11 +679,14 @@ class AdvisorLoop:
             citations = list({source['url']: source for e in ledger for source in citations_for(e) if source['url'] in text}.values())
             return {'kimi_decision': d.model_dump(), 'reply': text, 'error': None, 'steps': [s.execution_step() for s in d.steps],
                     'pending_action': None, 'pending_clarification': pending, 'calendar_cache': calendar or state.get('calendar_cache'),
+                    'answer_form': state.get('answer_form'),
                     'evidence': ledger, 'citations': citations, 'advisor_metrics': metrics, 'advisor_verdicts': verdicts,
-                    'events': events, 'kimi_count': metrics['model_rounds']}
+                    'events': events}
 
         def finish_requirement():
             lookup = requirement_lookups(ledger, ('ok', 'empty', 'failed'))[-1]
+            if condition_question and not membership and is_record(lookup['data']):
+                return finish(record_conditions(lookup['data'], topics), code_rendered=True)
             clarify = lookup['data'].get('outcome') in (
                 'ambiguous_requirement', 'unknown_requirement', 'program_required', 'term_required', 'incomplete_coverage')
             text = requirement_fallback(ledger)
@@ -525,6 +708,42 @@ class AdvisorLoop:
             metrics['ended_by'] = 'requirement_fallback'
             return finish_requirement()
 
+        if direct:
+            tool = direct_tool
+            charge('tool_calls', deadline)
+            report_progress('kimi.' + tool, 'Checking the graduation requirement…')
+            try:
+                data, kind, status = self.read(tool, direct, state)
+            except Exception:
+                data, kind, status = {'requirement': direct.get('area') or direct.get('program_list') or 'schedule', 'courses': [], 'outcome': 'lookup_failed'}, 'database', 'failed'
+            if membership and data.get('mode') == 'catalog' and 'requirement' in data:
+                data = {**data, 'queried_courses': membership}
+            ledger.append(envelope(1, tool, data, kind=kind, status=status))
+            metrics['tool_calls'] = 1
+            events.append({'node': 'kimi.' + tool, 'detail': data.get('outcome') or status})
+            if tool == 'course_facts':
+                return finish_course(ledger[-1])
+            if tool == 'search_sections':
+                events.append({'node': 'kimi.requirement_ids', 'detail': json.dumps({
+                    key: (data.get('query') or direct)[key] for key in ('requirements_all', 'requirements_any', 'program_list')
+                }, ensure_ascii=False)})
+                events.append({'node': 'kimi.verify', 'detail': 'Rendered from the scoped section result'})
+            if offering_after_membership:
+                membership_text = requirement_fallback(ledger)
+                charge('tool_calls', deadline)
+                try:
+                    facts, source_kind, facts_status = self.read('course_facts', offering_after_membership, state)
+                except Exception:
+                    facts, source_kind, facts_status = {}, 'database', 'failed'
+                offering = envelope(2, 'course_facts', facts, kind=source_kind, status=facts_status)
+                ledger.append(offering)
+                metrics['tool_calls'] += 1
+                events.append({'node': 'kimi.course_facts', 'detail': facts.get('term') or facts_status})
+                offered = course_facts_answer(offering, include_catalog=False) if facts_status == 'ok' else offering['gap_statement']
+                return finish(membership_text + '\n\n' + offered, code_rendered=True,
+                              rendered=((offered, offering, False),))
+            return finish_requirement()
+
         if opened:
             if understanding is None and opened.get('asked_by') == 'code' and opened.get('missing') == 'confirmation':
                 pending = opened
@@ -533,12 +752,26 @@ class AdvisorLoop:
                 return finish('Okay, I did not change your plan.')
             if reply_to_open == 'confirm' and opened.get('asked_by') == 'code' and opened.get('missing') == 'confirmation':
                 try:
-                    d = KimiDecision(kind='course_action', reply='', **Change.model_validate(opened['draft']).model_dump())
+                    draft = opened['draft']
+                    if opened.get('code_plan'):
+                        # Code-built drafts share one confirmation and execute one receipt at a time.
+                        steps = [ActionIntent.model_validate(s) for s in draft['steps']]
+                        if not steps or any(s.kind not in ('add_course_to_plan', 'mark_course_completed') or s.conditions or s.source
+                                            or (s.kind == 'add_course_to_plan' and not s.destination) for s in steps):
+                            raise ValueError('Invalid code-built plan')
+                        d = KimiDecision(kind='course_action', group='none', course_queries=[], steps=steps)
+                        result = finish('', decision=d)
+                        result['steps'] = [{**s.execution_step(), 'code_built_plan': True} for s in steps]
+                        return result
+                    else:
+                        d = KimiDecision(kind='course_action', reply='', **Change.model_validate(draft).model_dump())
                     return finish('', decision=d)
                 except (ValueError, KeyError):
                     return finish('I could not recover that change. Please specify the course and term again.', 'clarify')
 
-        while metrics['model_rounds'] < 12 and time.monotonic() < deadline:
+        # Authorization also spends decisions; the shared budget can end before twelve model rounds.
+        while (metrics['model_rounds'] < 12 and time.monotonic() < deadline
+               and (budget is None or budget.decisions > 0)):
             ensure_time()
             charge('decisions', deadline)
             report_progress('kimi.thinking', 'Considering the available evidence…')
@@ -581,6 +814,11 @@ class AdvisorLoop:
                         d = KimiDecision(kind='course_action', reply='', **args.model_dump())
                         if metrics['first_attempt_valid'] is None:
                             metrics['first_attempt_valid'] = True
+                        proposal = d.model_dump_json()
+                        if proposal in rejected_proposals:
+                            events.append({'node': 'kimi.authorize', 'detail': 'repeated rejected proposal'})
+                            metrics['ended_by'] = 'repeated_rejected_proposal'
+                            return finish('I could not verify the requested plan changes. No changes were made. Please restate the changes and include a destination for each add or move.', 'clarify')
                         needs_calendar = any(
                             (step.kind == 'add_course_to_plan' and step.destination)
                             or any(target and target.kind == 'relative_term' for target in (step.source, step.destination))
@@ -598,22 +836,29 @@ class AdvisorLoop:
                         if verdict['verdict'] == 'fail':
                             return finish('I could not check the requested plan changes because the intent check was unavailable. No changes were made; please try again.', 'clarify')
                         if verdict['verdict'] != 'pass':
+                            rejected_proposals.add(proposal)
                             messages.append(ToolMessage(content=json.dumps(verdict), tool_call_id=call['id']))
                             continue
-                        past = past_destinations(d, state['app_context'], calendar)
-                        years = set(re.findall(r'\b(?:19|20|21)\d{2}\b', ' '.join([r['content'] for r in recent if r['role'] == 'user'][-3:])))
-                        explicit = all(any(step.destination and step.destination.kind == 'calendar_term'
-                                           and str(step.destination.year) == term.rsplit('-', 1)[1]
-                                           and str(step.destination.year) in years for step in d.steps) for term in past)
-                        if past and not explicit:
-                            question = 'This would save to a term that has already ended: ' + '; '.join(
-                                step.course_query + ' to ' + (('Semester ' + str(step.destination.number) + ' (') if step.destination.kind == 'numbered_semester' else '')
-                                + ', '.join(past) + (')' if step.destination.kind == 'numbered_semester' else '')
-                                for step in d.steps if step.destination) + '. Do you want me to save it anyway? Reply yes or no.'
-                            pending = {'kind': 'open_request', 'program_id': state['app_context']['program_id'], 'asked_by': 'code',
-                                       'missing': 'confirmation', 'question': question, 'needs': needs, 'draft': args.model_dump()}
-                            metrics['user_clarifications'] += 1
-                            return finish(question, 'clarify')
+                        if getattr(self, 'answers', None) is not None:
+                            proposal = self.answers.propose_courses(d.steps, state['app_context'])
+                            if proposal is not None and not proposal.get('direct_steps'):
+                                pending = proposal.get('pending_clarification')
+                                return finish(proposal['reply'], 'clarify' if pending else 'answer')
+                        else:
+                            past = past_destinations(d, state['app_context'], calendar)
+                            years = set(re.findall(r'\b(?:19|20|21)\d{2}\b', ' '.join([r['content'] for r in recent if r['role'] == 'user'][-3:])))
+                            explicit = all(any(step.destination and step.destination.kind == 'calendar_term'
+                                               and str(step.destination.year) == term.rsplit('-', 1)[1]
+                                               and str(step.destination.year) in years for step in d.steps) for term in past)
+                            if past and not explicit:
+                                question = 'This would save to a term that has already ended: ' + '; '.join(
+                                    step.course_query + ' to ' + (('Semester ' + str(step.destination.number) + ' (') if step.destination.kind == 'numbered_semester' else '')
+                                    + ', '.join(past) + (')' if step.destination.kind == 'numbered_semester' else '')
+                                    for step in d.steps if step.destination) + '. Do you want me to save it anyway? Reply yes or no.'
+                                pending = {'kind': 'open_request', 'program_id': state['app_context']['program_id'], 'asked_by': 'code',
+                                           'missing': 'confirmation', 'question': question, 'needs': needs, 'draft': args.model_dump()}
+                                metrics['user_clarifications'] += 1
+                                return finish(question, 'clarify')
                         return finish('', decision=d)
                     claims = [c.model_dump() for c in [*args.claims, *args.assumptions]]
                     if not claims and (args.signals or args.forget != 'none'):
@@ -667,6 +912,8 @@ class AdvisorLoop:
                         return unverified('I could not verify the recommendation against the available evidence. Please narrow the question or try a fresh official lookup.')
                     revisions += 1
                     messages.append(ToolMessage(content=json.dumps(verdict) + '\nRepair only the identified defects. For missing evidence IDs, retrieve the needed sources now or correct the citations using the current ledger; never reuse an evidence ID from a previous answer. Preserve supported findings and useful advice; omit unsupported details rather than restarting the research or adding irrelevant checks.', tool_call_id=call['id']))
+                except BudgetExhausted:
+                    raise
                 except ValueError as exc:
                     if call['name'] == 'propose_plan_change':
                         metrics['proposal_validation_errors'] += 1

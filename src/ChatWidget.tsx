@@ -77,7 +77,7 @@ export function ChatWidget() {
   const snapshot = useRef<AgentContext>(null!);
   const latest = useRef({ catalog, items, threadId, schedule });
   latest.current = { catalog, items, threadId, schedule };
-  const context = { program_id: catalog.program, additional_program_ids: catalog.additionalPrograms, page: location.pathname, selected_course_id: catalog.selectedCourseId, completed_course_ids: [...catalog.takenCourseIds], plan: Object.entries(catalog.plans).map(([course_id, value]) => ({ course_id, semester_slot: value.semester, status: value.status })), term_to_slot: catalog.termToSlot, semester_count: catalog.semesterCount, semester_slots: catalog.semesterSlots, starting_term: catalog.startingTerm, named_terms: catalog.namedTerms, capabilities: (catalog.isWhatIf ? [] : ["apply_plan_changes", "set_course_sections"]) as AgentContext["capabilities"], selected_sections: schedule.selectionsByTerm };
+  const context = { program_id: catalog.program, additional_program_ids: catalog.additionalPrograms, page: location.pathname, selected_course_id: catalog.selectedCourseId, completed_course_ids: [...catalog.takenCourseIds], plan: Object.entries(catalog.plans).map(([course_id, value]) => ({ course_id, semester_slot: value.semester, status: value.status })), term_to_slot: catalog.termToSlot, semester_count: catalog.semesterCount, semester_slots: catalog.semesterSlots, starting_term: catalog.startingTerm, named_terms: catalog.namedTerms, capabilities: (catalog.isWhatIf ? [] : ["apply_plan_changes", "set_course_sections", "mark_course_completed"]) as AgentContext["capabilities"], selected_sections: schedule.selectionsByTerm };
   snapshot.current = { ...context, revision: contextRevision({ ...context, workspace_revision: catalog.planningStore.getState().revision }) };
 
   useEffect(() => {
@@ -293,7 +293,7 @@ export function ChatWidget() {
             const course = active.courseById.get(action.course_id);
             if (!course) throw Error("Course not found.");
             flushSync(() => { active.selectCourse(course.id); setOpenedCourse(course); setOpen(false); });
-          } else if (action.kind !== "set_course_sections") {
+          } else if (action.kind !== "set_course_sections" && action.kind !== "mark_course_completed") {
             flushSync(() => navigate("/planner"));
           }
           result = { status: "succeeded", code: "saved", message: saved.message, context: snapshot.current };

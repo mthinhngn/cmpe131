@@ -96,7 +96,7 @@ def requirement_view(value):
     keep['rule_sources'] = [{'url': s['url'], 'checked_on': s.get('checked_on')} for s in data.get('sources', [])]
     keep['courses'] = [{'code': c['code'], 'title': c.get('title'), 'units': c.get('units'), 'condition': c.get('condition'),
                         'sections': [section(s) for s in c.get('sections', [])]} for c in data.get('courses', [])]
-    keep['display'] = 'Code appends the complete course and section table after your text.'
+    keep['display'] = 'Code appends the full course list and applicable conditions after your text.'
     return {'evidence_id': value['evidence_id'], 'status': value['status'], 'tool': value['tool'], 'source': value['source'], 'data': keep}
 
 

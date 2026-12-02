@@ -134,17 +134,39 @@ class Progress:
         planned = {p['course_id']: p['semester_slot'] for p in context.get('plan') or []}
         items = [it for group in catalog['requirementGroups'] for it in group['items']]
         required_ids = [it['courseId'] for it in items if it.get('courseId')]
+        grouped = {}
+        if self.repository and completed:
+            for rule in self.repository.prerequisite_rules(context['program_id']):
+                grouped.setdefault(rule['course_id'], {}).setdefault(rule['group_key'], []).append(rule)
+        implied, seen = {}, set(completed)
+        pending = [(cid, cid) for cid in sorted(completed)]
+        required_set = set(required_ids)
+        while pending:
+            cid, because = pending.pop()
+            for members in grouped.get(cid, {}).values():
+                prerequisites = {r['required_id'] for r in members}
+                if all(r['operator'] == 'OR' for r in members):
+                    prerequisites &= required_set
+                    if len(prerequisites) != 1:
+                        continue
+                for prerequisite in sorted(prerequisites):
+                    if prerequisite not in seen:
+                        seen.add(prerequisite)
+                        implied[prerequisite] = because
+                        pending.append((prerequisite, because))
         required = []
         for cid in dict.fromkeys(required_ids):
             course = courses.get(cid, {'id': cid, 'code': cid, 'title': ''})
-            status = 'completed' if cid in completed else 'planned' if cid in planned else 'missing'
-            required.append({**course, 'status': status, 'term': self.term_label(planned[cid], context) if status == 'planned' else None})
+            status = 'completed' if cid in completed else 'assumed' if cid in implied else 'planned' if cid in planned else 'missing'
+            row = {**course, 'status': status, 'term': self.term_label(planned[cid], context) if status == 'planned' else None}
+            if status == 'assumed':
+                row['because'] = courses.get(implied[cid], {}).get('code', implied[cid])
+            required.append(row)
         # Each completed or planned course outside the required list fills at most one slot. A maximum matching covers
         # as many slots as possible (AAS 1 goes to GE Area 6 rather than a University elective another course can fill),
         # and sorted inputs keep the result the same on every run.
         candidates = sorted(cid for cid in set(completed) | set(planned) if cid in courses and cid not in required_ids)
         choice_items = [it for it in items if not it.get('courseId')]
-        required_set = set(required_ids)
         extra = {cid: self.designations_of(courses[cid]['code']) if self.designations_of else () for cid in candidates}
         options = [[cid for cid in candidates if slot_matches(courses[cid], item, catalog, required_set, extra[cid])] for item in choice_items]
         owner = {}  # course id -> slot index
@@ -166,21 +188,27 @@ class Progress:
             slots.append({'label': item.get('label') or 'Requirement choice', 'covered_by': courses[match]['code'] if match else None,
                           'how': ('completed' if match in completed else self.term_label(planned[match], context)) if match else None})
         return {'program': catalog.get('name') or context['program_id'], 'required': required, 'slots': slots,
-                'courses': courses, 'completed': completed, 'planned': planned}
+                'courses': courses, 'completed': completed, 'implied': set(implied), 'planned': planned}
 
-    def prerequisites_missing(self, context, summary, course_id, term_id):
+    def prerequisites_missing(self, context, summary, course_id, term_id, *, with_corequisites=False):
         """Codes of unmet prerequisites if the course were taken in the term (completed or earlier planned courses count)."""
+        empty = ([], []) if with_corequisites else []
         if not self.repository or not context.get('starting_term'):
-            return []  # without a first semester, numbered plan slots cannot be placed in time
+            return empty  # without a first semester, numbered plan slots cannot be placed in time
         rules = [r for r in self.repository.prerequisite_rules(context['program_id']) if r['course_id'] == course_id]
         if not rules:
-            return []
+            return empty
+        completed = summary['completed'] | summary['implied']
         slot = semester_slot(context['starting_term'], parse_term(term_id)) if context.get('starting_term') else term_id
-        trial = {**context, 'plan': [p for p in context.get('plan') or [] if p['course_id'] != course_id]
+        trial = {**context, 'completed_course_ids': list(completed),
+                 'plan': [p for p in context.get('plan') or [] if p['course_id'] != course_id]
                  + [{'course_id': course_id, 'semester_slot': slot, 'status': 'planned'}]}
         issues = prerequisite_issues(trial, rules)
         if not issues:
-            return []
+            return empty
         groups = {group for _, group in issues}
-        missing = [r['required_id'] for r in rules if r['group_key'] in groups and r['required_id'] not in summary['completed']]
-        return [summary['courses'].get(cid, {}).get('code', cid) for cid in dict.fromkeys(missing)]
+        def codes(corequisite):
+            missing = [r['required_id'] for r in rules if r['group_key'] in groups
+                       and r['required_id'] not in completed and bool(r['corequisite']) == corequisite]
+            return [summary['courses'].get(cid, {}).get('code', cid) for cid in dict.fromkeys(missing)]
+        return (codes(False), codes(True)) if with_corequisites else codes(False)

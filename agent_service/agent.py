@@ -5,10 +5,8 @@ Required reads must finish successfully before a dependent website action.
 
 from typing import Annotated, Any, Literal, TypedDict
 
-from langchain_core.messages import AnyMessage, SystemMessage, ToolMessage
-from langchain_core.tools import tool
-from langchain_groq import ChatGroq
-from langgraph.graph import END, START, StateGraph, add_messages
+from langchain_core.messages import AnyMessage
+from langgraph.graph import add_messages
 
 
 # Identifies a calendar term and where its information came from.
@@ -111,8 +109,6 @@ class AgentState(TypedDict):
     advisor_metrics: dict
     advisor_verdicts: list[dict]
     kimi_decision: dict
-    kimi_observations: list[dict]
-    kimi_count: int
     kimi_preferences: dict
     kimi_history: list[dict]
     calendar_cache: dict | None

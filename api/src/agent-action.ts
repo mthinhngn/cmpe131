@@ -39,13 +39,18 @@ export function applyAgentAction(store: PlanningStore, input: Record<string, any
     store.restore({ ...next.getState(), views: state.views, revision: state.revision + 1 });
     return;
   }
-  if (!action || !["open_course", "add_course_to_plan", "move_course_in_plan", "remove_course_from_plan"].includes(action.kind) || typeof action.action_id !== "string" || typeof action.tool_call_id !== "string") fail("Invalid agent action.");
+  if (!action || !["open_course", "add_course_to_plan", "move_course_in_plan", "remove_course_from_plan", "mark_course_completed"].includes(action.kind) || typeof action.action_id !== "string" || typeof action.tool_call_id !== "string") fail("Invalid agent action.");
   let expected: { workspace_revision?: number };
   try { expected = JSON.parse(action.expected_revision); } catch { return fail("Invalid action context."); }
   if (!input.browserFresh || expected.workspace_revision !== state.revision || action.program_id !== state.program) fail("The page or saved plan changed. No action was applied.");
   const course = state.catalog.courses.find(c => c.id === action.course_id);
   if (!course || course.code !== action.course_code) fail("The course does not match the active catalog.");
   const previous = store.plans[action.course_id];
+  if (action.kind === "mark_course_completed") {
+    if (state.completed.includes(action.course_id)) fail("This course is already completed.");
+    store.toggleTakenCourse(action.course_id);
+    return;
+  }
   if (action.kind === "open_course") {
     store.restore({ ...state, views: { ...state.views, [state.program]: { semester: state.views[state.program]?.semester ?? 1, selectedCourseId: action.course_id } } });
     return;
