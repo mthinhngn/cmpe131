@@ -194,7 +194,7 @@ export default function SemesterPlanner() {
     <ProductHeader activePath="/planner" />
     <main className="pb-wrap" id="pb-main">
       <ProductPageHeading title="Planner">
-        {programUrl && <a className="pb-ghost" href={programUrl} target="_blank" rel="noreferrer">Official program page <ArrowUpRight size={14} aria-hidden="true" /></a>}
+        {programUrl && <a className="pb-ghost" href={programUrl} target="_blank" rel="noreferrer">Official major page <ArrowUpRight size={14} aria-hidden="true" /></a>}
       </ProductPageHeading>
       <ProgramRequirements />
       {error && <p className="pb-error" role="alert">{error}</p>}
@@ -224,7 +224,7 @@ export default function SemesterPlanner() {
       query={query} onQuery={setQuery}
       subjects={subjects} subject={subject} onSubject={setSubject}
       subjectTitle={key => key === "technical" ? "From the department technical-elective list for your major" : key === "university" ? "Other courses outside your roadmap; verify university elective credit" : undefined}
-      note={subject === "technical" || subject === "university" ? <small className="pb-elective-note" role="status">{subject === "technical" ? "Department-listed technical electives for your major. Verify catalog and section restrictions." : "Other university courses outside your roadmap. Confirm elective credit with your program."}</small> : undefined}
+      note={subject === "technical" || subject === "university" ? <small className="pb-elective-note" role="status">{subject === "technical" ? "Department-listed technical electives for your major. Verify catalog and section restrictions." : "Other university courses outside your roadmap. Confirm elective credit for your major."}</small> : undefined}
       resultCount={results.length}
       emptyText={query ? "No matching courses. Try another code or name, or switch to Ask." : remaining.length ? "Nothing to add here. Choose another subject." : "Every catalog course is in your plan."}
       canAdd={!busy && !!semesters.length}

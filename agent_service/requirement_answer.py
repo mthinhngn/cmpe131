@@ -456,7 +456,7 @@ def check_requirement_claims(claims, evidence, question=''):
     latest = requirement_lookups(evidence, ('ok', 'empty'))
     if latest and latest[-1]['status'] == 'empty' and latest[-1]['data'].get('outcome') in NO_LIST:
         # Without a verified list no course can be offered as a candidate, from catalog search or memory.
-        return conflicts + [{'claim': c['text'], 'problem': 'No verified requirement list exists for this program; do not present courses as candidates. Use the lookup gap_statement and offer to check a specific course.'}
+        return conflicts + [{'claim': c['text'], 'problem': 'No verified requirement list exists for this major; do not present courses as candidates. Use the lookup gap_statement and offer to check a specific course.'}
                             for c in claims if c.get('kind') != 'gap' and {_code(''.join(m)) for m in COURSE.findall(c['text'])} - asked]
     lookups = requirement_lookups(evidence)
     if not lookups:

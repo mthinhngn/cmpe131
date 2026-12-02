@@ -136,7 +136,6 @@ function usePlanning() {
     termToSlot,
     mapTerm: (term: string, slot: number | null) => { if (slot !== null && derivedTermSlots(startingTerm, semesterCount)[term] !== slot) throw Error("Term disagrees with saved profile."); },
     plans, semesterCount, semesterSlots, termOrder,
-    additionalPrograms: whatIf ? [] : state.additionalPrograms?.[state.program] ?? [],
     namedTerms: whatIf ? [] : state.namedTerms?.[state.program] ?? [],
     schedules: whatIf ? {} : state.schedules,
     scheduleOfferings: whatIf ? {} : state.scheduleOfferings ?? {},

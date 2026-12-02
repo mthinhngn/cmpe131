@@ -1,10 +1,41 @@
 """Verify accounts against the configured existing auth service; issue guest capabilities."""
+import hashlib
 import os
 import secrets
 import re
 from urllib.parse import urlsplit
 import httpx
 from fastapi import HTTPException
+
+
+def auth_bridge_url():
+    """Return the trusted account bridge only when its URL is safe and structurally valid."""
+    endpoint = os.getenv('KIMI_AUTH_URL', '')
+    if not endpoint:
+        return None
+    try:
+        parsed = urlsplit(endpoint)
+        _ = parsed.port
+    except ValueError:
+        return None
+    if (not parsed.hostname or not parsed.path.endswith('/auth/me') or parsed.query or parsed.fragment
+            or parsed.username or parsed.password):
+        return None
+    if parsed.scheme != 'https' and not (parsed.scheme == 'http' and parsed.hostname in {'localhost', '127.0.0.1'}):
+        return None
+    return endpoint
+
+
+def auth_bridge_fingerprint():
+    """Non-secret identity used by the local launcher to avoid reusing an agent wired to another API."""
+    endpoint = auth_bridge_url()
+    if not endpoint:
+        return None
+    parsed = urlsplit(endpoint)
+    host = '127.0.0.1' if parsed.hostname in {'localhost', '127.0.0.1'} else parsed.hostname
+    port = parsed.port or (443 if parsed.scheme == 'https' else 80)
+    normalized = f'{parsed.scheme}://{host}:{port}{parsed.path}'
+    return hashlib.sha256(normalized.encode()).hexdigest()[:16]
 
 
 def owner(request, response=None):
@@ -14,11 +45,11 @@ def owner(request, response=None):
     if bearer:
         if not bearer.startswith('Bearer ') or not re.fullmatch(r'[A-Za-z0-9_-]{20,512}', bearer[7:]):
             raise HTTPException(401, 'Invalid session credential')
-        endpoint = os.getenv('KIMI_AUTH_URL')
-        if not endpoint:
+        configured = os.getenv('KIMI_AUTH_URL')
+        if not configured:
             raise HTTPException(503, 'Account auth bridge is not configured')
-        p = urlsplit(endpoint)
-        if p.scheme != 'https' and not (p.scheme == 'http' and p.hostname in {'localhost', '127.0.0.1'}):
+        endpoint = auth_bridge_url()
+        if not endpoint:
             raise HTTPException(503, 'Invalid auth bridge configuration')
         try:
             r = httpx.get(endpoint, headers={'Cookie': 'cr_session=' + bearer[7:]}, timeout=5, follow_redirects=False)

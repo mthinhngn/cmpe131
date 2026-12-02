@@ -54,7 +54,7 @@ def api_base():
     value = os.getenv('COURSE_RADAR_API_URL') or re.sub(r'/auth/me/?$', '', os.getenv('KIMI_AUTH_URL') or '')
     parts = urlsplit(value)
     if not value or not (parts.scheme == 'https' or (parts.scheme == 'http' and parts.hostname in {'localhost', '127.0.0.1'})):
-        raise RuntimeError('Program requirement API is not configured.')
+        raise RuntimeError('Major requirement API is not configured.')
     return value.rstrip('/')
 
 
@@ -137,7 +137,7 @@ class ProgramRequirements:
                 message = response.json().get('message')
             except (AttributeError, ValueError):
                 message = None
-            if message in ('Program not found', 'Requested program catalog was not found'):
+            if message in ('Major not found', 'Requested major catalog was not found', 'Program not found', 'Requested program catalog was not found'):
                 return None
         response.raise_for_status()
         value = response.json()

@@ -9,6 +9,17 @@ import { catalogDesignations } from "./requirement-choices";
 import { correctedSections, publishedRecords, recordId, recordListing, resolveRecord, sourceView } from "./requirement-records";
 
 const TECHNICAL_ELECTIVES = "technical-electives";
+const MAJOR_KINDS = new Set(["bachelor", "master", "doctoral", "combined"]);
+const LEGACY_SEEDED_MAJORS = new Map([["computer-engineering", "bachelor"], ["software-engineering", "bachelor"]]);
+
+export function majorCatalogKind(metadata: unknown, slug: string) {
+  const raw = metadata && typeof metadata === "object" ? (metadata as Record<string, unknown>).kind : undefined;
+  if (typeof raw === "string" && MAJOR_KINDS.has(raw)) return raw;
+  // These canonical seeded majors predate programMetadata.kind in some existing developer databases.
+  // Explicit unknown/non-major kinds are still rejected.
+  if (raw === undefined || raw === null || raw === "") return LEGACY_SEEDED_MAJORS.get(slug) ?? null;
+  return null;
+}
 
 @Controller("bootstrap")
 export class BootstrapController {
@@ -16,10 +27,16 @@ export class BootstrapController {
 
   @Get("programs")
   async programs() {
-    const programs = await this.prisma.$queryRaw<{ slug: string; title: string; kind: string }[]>`
+    const rows = await this.prisma.$queryRaw<{ slug: string; title: string; kind: string | null }[]>`
       SELECT p.slug,CASE WHEN p.abbreviation IN ('BSCMPE','BSSE') THEN p.name || ' — BS' ELSE p.name END AS title,
-      COALESCE(v."programMetadata"->>'kind','bachelor') AS kind
-      FROM "Program" p JOIN "CatalogVersion" v ON v."programId"=p.id WHERE v."catalogYear"='2026-2027' ORDER BY p.name`;
+      v."programMetadata"->>'kind' AS kind
+      FROM "Program" p JOIN "CatalogVersion" v ON v."programId"=p.id
+      WHERE v."catalogYear"='2026-2027'
+      ORDER BY p.name`;
+    const programs = rows.flatMap(({ kind, ...program }) => {
+      const normalizedKind = majorCatalogKind({ kind }, program.slug);
+      return normalizedKind ? [{ ...program, kind: normalizedKind }] : [];
+    });
     return { catalogYear: "2026-2027", programs };
   }
 
@@ -186,40 +203,8 @@ export class BootstrapController {
     };
   }
 
-  async compose(slug: string, additional: unknown = []): Promise<ProgramCatalog> {
-    if (!Array.isArray(additional) || additional.length > 10 || additional.some(p => typeof p !== "string" || !/^[a-z0-9-]{1,120}$/.test(p)) || new Set(additional).size !== additional.length || additional.includes(slug)) throw new BadRequestException("Choose distinct minors or certificates.");
-    const primary = (await this.bootstrap(slug)).catalog as ProgramCatalog;
-    if (!additional.length) return primary;
-    const extras = await Promise.all(additional.map(async key => (await this.bootstrap(key)).catalog as ProgramCatalog));
-    if (extras.some(c => !["minor", "certificate"].includes(c.selectedPrograms?.[0]?.kind ?? ""))) throw new BadRequestException("Additional programs must be minors or certificates.");
-    const courses = new Map(primary.courses.map(c => [c.code, c]));
-    const groups = primary.requirementGroups.map(g => ({ ...g, items: [...g.items] }));
-    const required = new Set(groups.flatMap(g => g.items.flatMap(i => i.courseId ? [i.courseId] : [])));
-    for (const extra of extras) {
-      const remap = new Map(extra.courses.map(c => [c.id, courses.get(c.code)?.id ?? c.id]));
-      extra.courses.forEach(c => { if (!courses.has(c.code)) courses.set(c.code, { ...c, prerequisiteCourseIds: c.prerequisiteCourseIds.map(id => remap.get(id) ?? id), corequisiteCourseIds: c.corequisiteCourseIds.map(id => remap.get(id) ?? id) }); });
-      extra.requirementGroups.forEach(g => {
-        const items = g.items.flatMap(i => {
-          const courseId = i.courseId ? remap.get(i.courseId) ?? i.courseId : undefined;
-          if (courseId && required.has(courseId)) return [];
-          if (courseId) required.add(courseId);
-          return [{ ...i, id: `${extra.selectedPrograms![0].slug}:${i.id}`, courseId, recommendedSemester: groups.length + 1 }];
-        });
-        if (items.length) {
-          const extraProgram = extra.selectedPrograms![0];
-          const kind = extraProgram.kind === "certificate" ? "certificate" : "minor";
-          groups.push({ ...g, id: `additional-${groups.length}`, title: `${extra.name} · ${g.title}`, description: `Additional ${kind} requirement. Draft placement only; shared or double-counted credit and advisor approval are not automatically verified.`, items });
-        }
-      });
-    }
-    const semesterByCourse = new Map(groups.flatMap((g, index) => g.items.flatMap(i => i.courseId ? [[i.courseId, index + 1] as const] : [])));
-    return { ...primary, courses: [...courses.values()].map(c => ({ ...c,
-      recommendedSemester: semesterByCourse.get(c.id) ?? c.recommendedSemester,
-      plannerCategory: required.has(c.id) ? courseCategory(c.code) : c.plannerCategory,
-    })), requirementGroups: groups, roadmapCourseIds: [...required], sequenceKind: "draft",
-      selectedPrograms: [primary, ...extras].flatMap(c => c.selectedPrograms ?? []),
-      requirementEvidence: [primary, ...extras].flatMap(c => c.requirementEvidence ?? []),
-      dataVersion: [primary, ...extras].map(c => c.dataVersion).join(":") };
+  async compose(slug: string): Promise<ProgramCatalog> {
+    return (await this.bootstrap(slug)).catalog as ProgramCatalog;
   }
 
   @Get()
@@ -229,7 +214,7 @@ export class BootstrapController {
   }
 
   private async readCatalog(slug: string, category?: string) {
-    if (!/^[a-z0-9-]{1,120}$/.test(slug)) throw new NotFoundException("Program not found");
+    if (!/^[a-z0-9-]{1,120}$/.test(slug)) throw new NotFoundException("Major not found");
     if (category && !COURSE_CATEGORIES.some(key => key === category)) throw new BadRequestException("Unknown course category");
     const program = await this.prisma.program.findUnique({
       where: { slug },
@@ -256,8 +241,10 @@ export class BootstrapController {
       },
     });
     const version = program?.catalogVersions[0];
-    if (!program || !version) throw new NotFoundException("Requested program catalog was not found");
+    if (!program || !version) throw new NotFoundException("Requested major catalog was not found");
     const metadata = version.programMetadata as any;
+    const majorKind = majorCatalogKind(metadata, program.slug);
+    if (!majorKind) throw new NotFoundException("Requested major catalog was not found");
     const currentTerm = await this.prisma.term.findUnique({
       where: { id: "fall-2026" },
       include: { sections: { where: { courseId: { in: version.courseVersions.map(course => course.courseId) } }, include: { course: true }, orderBy: [{ course: { code: "asc" } }, { sectionNumber: "asc" }] } },
@@ -292,7 +279,7 @@ export class BootstrapController {
       catalog: {
         name: program.name,
         sequenceKind: metadata?.sequenceKind ?? "official",
-        selectedPrograms: [{ slug, title: program.name, kind: metadata?.kind ?? "bachelor", sourceUrl: version.sourceUrl }],
+        selectedPrograms: [{ slug, title: program.name, kind: majorKind, sourceUrl: version.sourceUrl }],
         requirementEvidence: correctedSections(slug, metadata?.sections ?? []).map((section: any) => ({ ...section, program: program.name })),
         abbreviation: program.abbreviation,
         catalogYear: version.catalogYear,

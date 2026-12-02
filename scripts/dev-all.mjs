@@ -1,4 +1,5 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { createWriteStream, existsSync, mkdirSync } from 'node:fs';
 import net from 'node:net';
 import { dirname, join, resolve } from 'node:path';
@@ -8,8 +9,22 @@ import { loadEnv } from 'vite';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const web = 'http://localhost:5175';
+const frontendHealth = 'http://127.0.0.1:5175';
 const api = 'http://127.0.0.1:3004';
 const agent = 'http://127.0.0.1:8000';
+const authBridge = `${api}/api/v1/auth/me`;
+const checkoutCommit = (() => {
+  try { return execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
+  catch { return null; }
+})();
+
+export function authBridgeFingerprint(value) {
+  const parsed = new URL(value);
+  const host = ['localhost', '127.0.0.1'].includes(parsed.hostname) ? '127.0.0.1' : parsed.hostname;
+  const port = parsed.port || (parsed.protocol === 'https:' ? '443' : '80');
+  return createHash('sha256').update(`${parsed.protocol}//${host}:${port}${parsed.pathname}`).digest('hex').slice(0, 16);
+}
+const expectedAuthBridgeFingerprint = authBridgeFingerprint(authBridge);
 
 export async function jsonHealth(url, valid) {
   try {
@@ -28,6 +43,11 @@ export function portOpen(host, port) {
     socket.once('timeout', () => done(false));
   });
 }
+
+export function missingProviderKeys(health) {
+  return health.openai_configured ? [] : ['OPENAI_API_KEY'];
+}
+
 
 export async function waitFor(label, check, failure = () => '', timeout = 90000) {
   const deadline = Date.now() + timeout;
@@ -122,23 +142,25 @@ async function main() {
     await ensureService('api', '127.0.0.1', 3004, apiCheck, () => launch('api', process.execPath, [npm, 'run', 'dev'], join(root, 'api'), {
       ...apiEnv, PORT: '3004', WEB_ORIGIN: `${web},http://127.0.0.1:5175`, AUTH_WEB_ORIGIN: web,
     }));
-    const agentCheck = () => jsonHealth(`${agent}/agent/health`, value => value.status === 'ok' && value.agents?.includes('course_action'));
+    const agentCheck = () => jsonHealth(`${agent}/agent/health`, value => value.status === 'ok' && value.agents?.includes('course_action')
+      && value.auth_bridge_fingerprint === expectedAuthBridgeFingerprint && (!checkoutCommit || value.git?.commit === checkoutCommit));
     const localPython = join(root, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
     await ensureService('agent', '127.0.0.1', 8000, agentCheck, () => launch('agent', process.env.PYTHON || (existsSync(localPython) ? localPython : 'python'),
       ['-m', 'uvicorn', 'agent_service.server:app', '--host', '127.0.0.1', '--port', '8000'], root, {
-        ...agentEnv, KIMI_AUTH_URL: `${api}/api/v1/auth/me`, WEB_ORIGIN: `${web},http://127.0.0.1:5175`,
+        ...agentEnv, KIMI_AUTH_URL: authBridge, WEB_ORIGIN: `${web},http://127.0.0.1:5175`,
       }));
 
     const frontendCheck = async () => {
       try {
-        const response = await fetch(web, { signal: AbortSignal.timeout(2000) });
+        const response = await fetch(frontendHealth, { signal: AbortSignal.timeout(2000) });
         return response.ok && (await response.text()).includes('/src/main.tsx')
-          && await jsonHealth(`${web}/api/v1/auth/me`, value => Object.hasOwn(value, 'user'))
-          && await jsonHealth(`${web}/api/v1/health`, value => value.status === 'ok' && value.database === 'connected')
-          && await jsonHealth(`${web}/api/v1/agent/health`, value => value.agents?.includes('course_action'));
+          && await jsonHealth(`${frontendHealth}/api/v1/auth/me`, value => Object.hasOwn(value, 'user'))
+          && await jsonHealth(`${frontendHealth}/api/v1/health`, value => value.status === 'ok' && value.database === 'connected')
+          && await jsonHealth(`${frontendHealth}/api/v1/agent/health`, value => value.agents?.includes('course_action') && value.auth_bridge_fingerprint === expectedAuthBridgeFingerprint
+            && (!checkoutCommit || value.git?.commit === checkoutCommit));
       } catch { return false; }
     };
-    await ensureService('frontend', 'localhost', 5175, frontendCheck, () => launch('frontend', process.execPath,
+    await ensureService('frontend', '127.0.0.1', 5175, frontendCheck, () => launch('frontend', process.execPath,
       [join(root, 'node_modules/vite/bin/vite.js'), '--config', join(root, 'vite.config.ts'), '--host', '127.0.0.1', '--port', '5175', '--strictPort'], root, {
         ...process.env, COURSE_RADAR_API_TARGET: api, COURSE_RADAR_AGENT_TARGET: agent,
         VITE_API_URL: '/api/v1', VITE_AGENT_URL: '/api/v1/agent',
@@ -146,7 +168,8 @@ async function main() {
     finished = true;
     console.log(`[dev:all] Ready: ${web}\n[dev:all] Press Ctrl+C to stop. Logs: tmp/dev-all/`);
     const health = await fetch(`${agent}/agent/health`, { signal: AbortSignal.timeout(2000) }).then(response => response.json());
-    if (!health.groq_configured || !health.web_search_configured) console.warn('[dev:all] AI provider keys are missing. Configure GROQ_API_KEY and TAVILY_API_KEY in .env to use live AI/search.');
+    const missingProviders = missingProviderKeys(health);
+    if (missingProviders.length) console.warn(`[dev:all] Assistant chat needs ${missingProviders.join(', ')} in .env. Groq and Tavily are optional. Restart dev:all after adding the key.`);
     if (!args.includes('--no-open')) {
       const command = process.platform === 'win32' ? 'rundll32.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
       const opener = spawn(command, process.platform === 'win32' ? ['url.dll,FileProtocolHandler', web] : [web], { stdio: 'ignore', windowsHide: true });
@@ -162,8 +185,8 @@ async function main() {
         failedChecks += 1;
         if (failedChecks < 3) console.warn(`[dev:all] Service check failed (${failedChecks}/3); retrying while services recover.`);
         else {
-          console.error('[dev:all] A service or API proxy stayed unavailable. Check tmp/dev-all/ and restart npm run dev:all.');
-          void cleanup(1);
+          console.warn('[dev:all] A service or API proxy stayed unavailable. Leaving the dev stack running; check tmp/dev-all/ for the affected service.');
+          failedChecks = 0;
         }
       }
       checking = false;

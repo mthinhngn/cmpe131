@@ -324,7 +324,7 @@ def create_course_action_agent(repository, model, web_agent, checkpointer=None, 
         matches = state["course_matches"]
         if len(matches) != 1:
             options = [f'{c["code"]} ({c["title"]})' if c.get("title") else c["code"] for c in matches]
-            text = "No matching course was found in the selected program." if not matches else "Which course do you mean? " + ", ".join(options)
+            text = "No matching course was found in the selected major." if not matches else "Which course do you mean? " + ", ".join(options)
             return {"reply": text, "decision": "respond", "pending_clarification": {"kind": "course", "program_id": state["app_context"]["program_id"], "steps": state["steps"][state["action_index"]:]}, "events": event(state, "inspect_results", "Course lookup requires clarification.")}
         step, course = state["steps"][state["action_index"]], matches[0]
         if step["kind"] == "find_course":

@@ -20,7 +20,6 @@ class PlanEntryInput(Contract):
 class BrowserContext(Contract):
     capabilities: list[Literal['apply_plan_changes', 'set_course_sections', 'mark_course_completed']] = Field(default_factory=list, max_length=3)
     selected_sections: dict[str, list[str]] = Field(default_factory=dict, max_length=30)
-    additional_program_ids: list[Annotated[str, Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=120)]] = Field(default_factory=list, max_length=10)
     program_id: str = Field(min_length=1, max_length=120, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     page: str = Field(max_length=500)
     selected_course_id: str | None = Field(default=None, max_length=120)

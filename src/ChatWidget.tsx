@@ -48,7 +48,7 @@ export function ChatWidget() {
   const [items, setItems] = useState<ConversationItem[]>([]);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
-  const [health, setHealth] = useState<{ model: string; tracing: string; instance_id?: string } | null>(null);
+  const [health, setHealth] = useState<{ model: string; tracing: string; instance_id?: string; assistant_configured?: boolean } | null>(null);
   const [memoryReady, setMemoryReady] = useState(false);
   const session = useRef<AgentSession | null>(null);
   const preferences = useRef<Record<string, unknown>>({});
@@ -77,7 +77,7 @@ export function ChatWidget() {
   const snapshot = useRef<AgentContext>(null!);
   const latest = useRef({ catalog, items, threadId, schedule });
   latest.current = { catalog, items, threadId, schedule };
-  const context = { program_id: catalog.program, additional_program_ids: catalog.additionalPrograms, page: location.pathname, selected_course_id: catalog.selectedCourseId, completed_course_ids: [...catalog.takenCourseIds], plan: Object.entries(catalog.plans).map(([course_id, value]) => ({ course_id, semester_slot: value.semester, status: value.status })), term_to_slot: catalog.termToSlot, semester_count: catalog.semesterCount, semester_slots: catalog.semesterSlots, starting_term: catalog.startingTerm, named_terms: catalog.namedTerms, capabilities: (catalog.isWhatIf ? [] : ["apply_plan_changes", "set_course_sections", "mark_course_completed"]) as AgentContext["capabilities"], selected_sections: schedule.selectionsByTerm };
+  const context = { program_id: catalog.program, page: location.pathname, selected_course_id: catalog.selectedCourseId, completed_course_ids: [...catalog.takenCourseIds], plan: Object.entries(catalog.plans).map(([course_id, value]) => ({ course_id, semester_slot: value.semester, status: value.status })), term_to_slot: catalog.termToSlot, semester_count: catalog.semesterCount, semester_slots: catalog.semesterSlots, starting_term: catalog.startingTerm, named_terms: catalog.namedTerms, capabilities: (catalog.isWhatIf ? [] : ["apply_plan_changes", "set_course_sections", "mark_course_completed"]) as AgentContext["capabilities"], selected_sections: schedule.selectionsByTerm };
   snapshot.current = { ...context, revision: contextRevision({ ...context, workspace_revision: catalog.planningStore.getState().revision }) };
 
   useEffect(() => {
@@ -95,7 +95,7 @@ export function ChatWidget() {
   }, [schedule.choiceNotice]);
   const clearChatNotice = () => { choiceShown.current = false; setChatNotice(""); };
 
-  const checkConnection = () => agentFetch<{ model: string; tracing: string; instance_id?: string }>("/health").then(result => { setHealth(result); setError(""); }).catch(() => { setHealth(null); setError("The assistant is unavailable right now. Try again in a moment."); });
+  const checkConnection = () => agentFetch<{ model: string; tracing: string; instance_id?: string; assistant_configured?: boolean }>("/health").then(result => { setHealth(result); setError(result.assistant_configured === false ? "The assistant is not configured in this environment." : ""); }).catch(() => { setHealth(null); setError("The assistant is unavailable right now. Try again in a moment."); });
   useEffect(() => { if (!staticPreview) void checkConnection(); }, []);
   useEffect(() => {
     if (staticPreview) { setMemoryReady(true); return; }
@@ -325,7 +325,14 @@ export function ChatWidget() {
             request = await agentFetch<AgentRequest>("/action-results", { thread_id: latest.current.threadId, request_id: id, action_id: action.action_id, tool_call_id: action.tool_call_id, ...receipt });
           }
           if (!stopped && epoch === generation.current) { update(request); setError(""); }
-        } catch (cause) { if (!stopped) setError(cause instanceof Error ? cause.message : "Connection lost. Reconnect to check the pending action."); }
+        } catch (cause) {
+          if (!stopped && cause instanceof AgentError && cause.status === 404) {
+            update({ ...item.request, status: "failed", reply: cause.message, action: null });
+            setError("");
+          } else if (!stopped) {
+            setError(cause instanceof Error ? cause.message : "Connection lost. Reconnect to check the pending action.");
+          }
+        }
         finally { busy.current.delete(id); }
       }
     };
@@ -340,7 +347,7 @@ export function ChatWidget() {
   const sendRef = useRef(sendMessage);
   sendRef.current = sendMessage;
   const readyRef = useRef(false);
-  readyRef.current = !!schedule.pending || (!sending && memoryReady && catalog.storageStatus === "saved");
+  readyRef.current = !!schedule.pending || (!sending && memoryReady && health?.assistant_configured !== false && catalog.storageStatus === "saved");
   useEffect(() => {
     const command = (event: Event) => {
       const detail = (event as CustomEvent<{ action: "open" | "close" | "send"; text?: string; handled?: boolean }>).detail;
@@ -358,7 +365,7 @@ export function ChatWidget() {
 
   async function sendMessage(text: string) {
     const message = text.trim();
-    if (!message || sending || !memoryReady || catalog.storageStatus !== "saved") return;
+    if (!message || sending || !memoryReady || (!schedule.pending && health?.assistant_configured === false) || catalog.storageStatus !== "saved") return;
     if (schedule.pending) {
       setOpen(true); setQuery("");
       if (/^(cancel|cancel change|never mind|nevermind)$/i.test(message)) schedule.cancelSections();
@@ -391,7 +398,18 @@ export function ChatWidget() {
       const request = await agentFetch<AgentRequest>("/messages", { thread_id: threadId, request_id: requestId, message, context: snapshot.current, history, preferences: preferences.current });
       if (epoch === generation.current) update(request);
     }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to reach the assistant."); }
+    catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Unable to reach the assistant.";
+      if (epoch === generation.current && cause instanceof AgentError) {
+        setItems(previous => previous.map(item => item.request.request_id === requestId
+          ? { ...item, request: { ...item.request, status: "failed", reply: message, action: null } }
+          : item));
+        setError("");
+      } else {
+        // A network failure can happen after the server accepted the request. Leave the turn pending so polling can recover it.
+        setError(message);
+      }
+    }
     finally { busy.current.delete(requestId); setSending(false); input.current?.focus(); }
   }
 
@@ -466,7 +484,7 @@ export function ChatWidget() {
           }}/>
         {!query && <TypingPlaceholder text="Ask about your courses..." loop={!open} phrases={prompts} />}
         </div>
-        <button type="submit" disabled={!query.trim() || sending || !memoryReady || catalog.storageStatus !== "saved"} aria-label="Send message">
+        <button type="submit" disabled={!query.trim() || sending || !memoryReady || health?.assistant_configured === false || catalog.storageStatus !== "saved"} aria-label="Send message">
           <SendArrow key={sent} className={sent ? "cr-chat-send-fly" : undefined} />
         </button>
       </form>}

@@ -61,7 +61,7 @@ export function RoadmapContext({ program, onProgramChange, edition, progress }: 
         <span className="rv-stat-meter" aria-hidden="true"><i style={{ width: `${progress.percent}%` }} /></span>
         <span className="rv-stat-label">{progress.completedUnits}/{progress.requiredUnits} required major units · {progress.completed}/{progress.required} listed courses</span>
       </div>
-      <div ref={programRef} className="rv-program" role="radiogroup" aria-label="Degree program"><span className="rv-thumb" aria-hidden="true" />{programs.map(item => <button key={item.id} type="button" role="radio" aria-checked={item.id === program} onClick={() => onProgramChange(item.id)}>{item.label}</button>)}</div>
+      <div ref={programRef} className="rv-program" role="radiogroup" aria-label="Major"><span className="rv-thumb" aria-hidden="true" />{programs.map(item => <button key={item.id} type="button" role="radio" aria-checked={item.id === program} onClick={() => onProgramChange(item.id)}>{item.label}</button>)}</div>
       <span className="rv-edition">{edition}</span>
     </div>
   </div>;

@@ -117,8 +117,7 @@ export default function Overview() {
     : plans[c.id] ? "planned" : "remaining";
 
   const courseItems: Item[] = courses.map(c => ({ id: c.id, code: c.code, title: c.title, units: c.units, slot: slotOf(c), status: statusOf(c), subject: subjectOf(c), course: c }));
-  const primaryRequirementGroups = catalog.requirementGroups.filter(group => !group.id?.startsWith("additional-"));
-  const choiceItems: Item[] = primaryRequirementGroups.flatMap((g, gi) => g.items.filter(it => it.type === "placeholder" && !it.courseId).map(it => ({ id: it.id, code: it.label ?? "Requirement choice", title: it.description ?? "Requirement choice", units: requirementItemUnits(it), slot: it.recommendedSemester ?? gi + 1, status: "remaining" as Status, subject: (/technical/i.test(it.label ?? "") ? "technical" : /university elective/i.test(it.label ?? "") ? "university" : "choice") as SubjectKey })));
+  const choiceItems: Item[] = catalog.requirementGroups.flatMap((g, gi) => g.items.filter(it => it.type === "placeholder" && !it.courseId).map(it => ({ id: it.id, code: it.label ?? "Requirement choice", title: it.description ?? "Requirement choice", units: requirementItemUnits(it), slot: it.recommendedSemester ?? gi + 1, status: "remaining" as Status, subject: (/technical/i.test(it.label ?? "") ? "technical" : /university elective/i.test(it.label ?? "") ? "university" : "choice") as SubjectKey })));
   const items = [...courseItems, ...choiceItems];
   const unitRequirementItems: Item[] = summary.unitRequirements.map((requirement, index) => {
     const candidates = requirement.courseIds.map(id => courseItems.find(item => item.id === id)).filter((item): item is Item => Boolean(item));

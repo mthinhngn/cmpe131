@@ -80,7 +80,7 @@ export function RoadmapRequirementPicker({ requirementId, onClose, onChosen }: {
       <div className="rm-picker-field"><span>Subject</span><SelectionMenu label="Subject" value={subject} onChange={value => { setSubject(value); setLimit(40); }} options={[{ slug: "", title: "All subjects" }, ...subjects.map(value => ({ slug: value, title: value }))]}/></div>
     </div>
     <div className="rm-picker-caption"><span>{category === "ge" || category === "review" ? requirement.label : category === "technical" ? "Technical electives" : "University electives"}</span><span>{filtered.length} {filtered.length === 1 ? "course" : "courses"}</span></div>
-    <p className="rm-picker-note">{isWhatIf ? "What-if Major is read-only. Exit the preview to choose electives or change completion. " : category === "ge" ? "Matches recorded GE satisfaction statements. Choosing a course saves it to your plan. " : "Verify your program’s credit and elective restrictions. Choosing a course saves it to your plan. "}This is a personal planning aid, not a degree audit.</p>
+    <p className="rm-picker-note">{isWhatIf ? "What-if Major is read-only. Exit the preview to choose electives or change completion. " : category === "ge" ? "Matches recorded GE satisfaction statements. Choosing a course saves it to your plan. " : "Verify your major’s credit and elective restrictions. Choosing a course saves it to your plan. "}This is a personal planning aid, not a degree audit.</p>
     {error && <p role="alert">{error}</p>}
     {storageStatus === "error" && <button className="rm-secondary" type="button" disabled={!!busy} onClick={async () => {
       setBusy(attempted.current); setError("");

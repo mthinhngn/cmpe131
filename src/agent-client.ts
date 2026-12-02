@@ -1,7 +1,6 @@
 import type { PlanSlot } from "./academicProfile";
 /** Browser/server contract: commands are applied locally, then acknowledged. */
 export type AgentContext = {
-  additional_program_ids?: string[];
   program_id: string; page: string; selected_course_id: string | null;
   completed_course_ids: string[];
   plan: { course_id: string; semester_slot: PlanSlot; status: "planned" | "in-progress" }[];

@@ -56,8 +56,7 @@ function buildPlan(catalog: ProgramCatalog, completed: Set<string>, plans: Param
   const planRowY = (index: number) => 65 + index * 178;
   const shortRequirementLabel = (label: string) => label.startsWith("Technical") ? "Technical elective" : label.startsWith("University") ? "University elective" : label.startsWith("GE Area 4") ? "GE Area 4 + US" : label;
   const planCourses: Course[] = requirementGroups.flatMap((group, semesterIndex) => {
-    const additional = group.id.startsWith("additional-");
-    const groupTerm = additional ? group.title.replace(/\s*\(\d+(?:\.\d+)? units?\)\s*$/i, "") : `${semesterIndex % 2 === 0 ? "Fall" : "Spring"} · Year ${Math.floor(semesterIndex / 2) + 1}`;
+    const groupTerm = `${semesterIndex % 2 === 0 ? "Fall" : "Spring"} · Year ${Math.floor(semesterIndex / 2) + 1}`;
     return group.items.map((item, index) => {
       const catalogCourse = item.courseId ? planCatalog.get(item.courseId) : undefined;
       return {
@@ -83,12 +82,11 @@ function buildPlan(catalog: ProgramCatalog, completed: Set<string>, plans: Param
       };
     });
   });
-  if (!planCourses.length) planCourses.push({ id: "program-requirements-review", code: "Program requirements", title: "Review official requirements and advisor-approved choices", term: "Suggested semester 1", status: "choice", x: 140, y: 65, prerequisites: [], corequisites: [], credits: 0, detail: "See the official program requirements above. No required course list has been inferred.", sourceUrl: catalog.sourceUrl });
+  if (!planCourses.length) planCourses.push({ id: "program-requirements-review", code: "Major requirements", title: "Review official requirements and advisor-approved choices", term: "Suggested semester 1", status: "choice", x: 140, y: 65, prerequisites: [], corequisites: [], credits: 0, detail: "See the official major requirements above. No required course list has been inferred.", sourceUrl: catalog.sourceUrl });
   const planSemesterRows = requirementGroups.map((group, index) => {
-    const additional = group.id.startsWith("additional-");
     return {
-      year: additional ? "ADDITIONAL PROGRAM" : `YEAR ${Math.floor(index / 2) + 1} · SEMESTER ${index + 1}`,
-      term: additional ? group.title.replace(/\s*\(\d+(?:\.\d+)? units?\)\s*$/i, "") : index % 2 === 0 ? "Fall" : "Spring",
+      year: `YEAR ${Math.floor(index / 2) + 1} · SEMESTER ${index + 1}`,
+      term: index % 2 === 0 ? "Fall" : "Spring",
       count: group.items.length,
       credits: planCourses.filter(c => c.y === planRowY(index)).reduce((sum, c) => sum + c.credits, 0),
       y: planRowY(index),
@@ -196,6 +194,8 @@ export default function CourseNetwork({
   const [zoom, setZoom] = useState(fullPlan ? 1 : density === "compact" ? 0.82 : 1);
   const [shareState, setShareState] = useState("Share plan");
   const compact = density === "compact";
+  const degreeBadge = fullPlan ? (["BSCMPE", "BSSE"].includes(catalog.abbreviation) ? "B.S." : catalog.abbreviation || "Degree") : "B.S.";
+  const semesterHeading = `${requirementGroups.length} ${requirementGroups.length === 1 ? "SEMESTER" : "SEMESTERS"}`;
   const semesterStats = useMemo(() => planSemesterRows.map((row, index) => ({ term: row.term, count: row.count, credits: row.credits, done: requirementGroups[index]?.items.filter(item => item.courseId && takenCourseIds.has(item.courseId)).length ?? 0 })), [planSemesterRows, requirementGroups, takenCourseIds]);
   const cardWidth = compact ? 150 : 190;
 
@@ -241,14 +241,14 @@ export default function CourseNetwork({
   }
 
   return (
-    <div className={`radar-app${variant === "hero" ? " radar-app--hero" : ""}${density === "compact" ? " radar-app--compact" : ""}${fullPlan ? " radar-app--full-plan" : ""}`} aria-label={fullPlan ? `${catalog.name} eight-semester prerequisite map` : "Interactive Course Radar product preview"}>
+    <div className={`radar-app${variant === "hero" ? " radar-app--hero" : ""}${density === "compact" ? " radar-app--compact" : ""}${fullPlan ? " radar-app--full-plan" : ""}`} aria-label={fullPlan ? `${catalog.name} ${requirementGroups.length}-semester prerequisite map` : "Interactive Course Radar product preview"}>
       <div className="radar-appbar">
         <div className="degree-path-label">
           <span className="app-orbit-mark" aria-hidden="true"><i /><i /><i /></span>
           <span className="appbar-overline">MY DEGREE PLAN</span>
           <span className="appbar-divider">/</span>
           <strong>{fullPlan ? catalog.name : "Computer Science"}</strong>
-          <span className="degree-chip">B.S.</span>
+          <span className="degree-chip">{degreeBadge}</span>
         </div>
         {!fullPlan && <div className="appbar-actions">
           {!fullPlan && <div className="semester-picker">
@@ -276,7 +276,7 @@ export default function CourseNetwork({
             <div className="progress-track" role={fullPlan ? "progressbar" : undefined} aria-label={fullPlan ? "Required major units completed" : undefined} aria-valuemin={fullPlan ? 0 : undefined} aria-valuemax={fullPlan ? progress.requiredUnits : undefined} aria-valuenow={fullPlan ? progress.completedUnits : undefined} aria-valuetext={fullPlan ? `${progress.completedUnits} of ${progress.requiredUnits} required major units completed (${progress.percent}%)` : undefined}><span style={fullPlan ? { width: `${progress.percent}%` } : undefined} /></div>
             <div className="progress-caption">{fullPlan ? `${progress.completedUnits} of ${progress.requiredUnits} required major units completed` : "11 of 17 core courses mapped"}</div>
           </div>
-          <div className="sidebar-list-heading">{fullPlan ? "EIGHT SEMESTERS" : "YOUR PATH"}</div>
+          <div className="sidebar-list-heading">{fullPlan ? semesterHeading : "YOUR PATH"}</div>
           <ol className="semester-list">
             {fullPlan ? planSemesterRows.map((row, index) => <li className={`semester-item${index === selectedSemesterIndex ? " is-active" : ""}`} key={row.year}><span className="semester-number">{String(index + 1).padStart(2, "0")}</span><span><strong>{row.term} · Semester {index + 1}</strong><small>{row.count} requirements · {row.credits} units</small></span></li>) : <>
               <li className="semester-item is-done"><span className="semester-check">✓</span><span><strong>Year 1</strong><small>2 courses complete</small></span><span className="semester-caret">⌄</span></li>

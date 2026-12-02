@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Resp
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
-from .identity import owner as resolve_owner
+from .identity import auth_bridge_url, owner as resolve_owner
 from .transcripts import MAX_PDF_BYTES, account_owner
 
 log = logging.getLogger('course-radar-agent')
@@ -17,11 +17,10 @@ log = logging.getLogger('course-radar-agent')
 
 def saved_workspace(request, owner):
     """Verify the save against the same trusted API that verified the account."""
-    endpoint = urlsplit(os.getenv('KIMI_AUTH_URL', ''))
-    if not endpoint.path.endswith('/auth/me') or endpoint.query or endpoint.fragment or endpoint.username or endpoint.password:
+    configured = auth_bridge_url()
+    if not configured:
         raise HTTPException(503, 'The trusted workspace bridge is not configured')
-    if endpoint.scheme != 'https' and not (endpoint.scheme == 'http' and endpoint.hostname in {'localhost', '127.0.0.1'}):
-        raise HTTPException(503, 'The trusted workspace bridge is not configured')
+    endpoint = urlsplit(configured)
     credential = request.headers.get('authorization', '')
     token = credential[7:] if credential.startswith('Bearer ') else request.cookies.get('cr_session', '')
     endpoint = urlunsplit(endpoint._replace(path=endpoint.path[:-len('auth/me')] + 'workspace'))

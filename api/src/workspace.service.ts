@@ -28,7 +28,7 @@ export function validateCommand(value: unknown): Command {
   return value as Command;
 }
 export function applyManual(store: PlanningStore, kind: string, a: Record<string, any>, catalogs: Record<string, ProgramCatalog>, sections: SectionData | null = null, profileStart?: string) {
-  const id = () => { if (typeof a.id !== "string" || !store.getState().catalog.courses.some(c => c.id === a.id)) fail("Unknown course in current program."); return a.id as string; };
+  const id = () => { if (typeof a.id !== "string" || !store.getState().catalog.courses.some(c => c.id === a.id)) fail("Unknown course in current major."); return a.id as string; };
   switch (kind) {
     case "importTranscript": importTranscript(store, a.rows, profileStart ?? store.getState().startingTerms?.[store.getState().program] ?? ""); break;
     case "agentAction": try { if (a.action?.kind === "set_course_sections") applyAgentSections(store, a, sections, profileStart); else applyAgentAction(store, { ...a, profileStart }); } catch (error) { fail(error instanceof Error ? error.message : "Invalid agent action."); } break;
@@ -40,7 +40,7 @@ export function applyManual(store: PlanningStore, kind: string, a: Record<string
     case "moveCompletedCourse": store.moveCompletedCourse(id(), a.semester); break;
     case "moveSemester": store.moveSemester(a.from, a.to, profileStart); break;
     case "removePlan": store.removePlan(id()); break;
-    case "toggleTakenCourse": if (typeof a.id !== "string") fail("Unknown course in current program."); store.toggleTakenCourse(a.id); break;
+    case "toggleTakenCourse": if (typeof a.id !== "string") fail("Unknown course in current major."); store.toggleTakenCourse(a.id); break;
     case "chooseRequirement": {
       if (typeof a.requirementId !== "string") fail("Unknown requirement.");
       store.chooseRequirement(a.requirementId, id()); break;
@@ -53,7 +53,7 @@ export function applyManual(store: PlanningStore, kind: string, a: Record<string
     }
     case "removeLastSemester": store.removeLastSemester(); break;
     case "setTerm": if (typeof a.term !== "string") fail("Invalid term."); store.setTerm(a.semester, a.term); break;
-    case "selectProgram": if (typeof a.program !== "string" || !catalogs[a.program]) fail("Invalid program."); store.selectProgram(a.program, catalogs[a.program], a.additionalPrograms); break;
+    case "selectProgram": if (typeof a.program !== "string" || !catalogs[a.program]) fail("Invalid major."); store.selectProgram(a.program, catalogs[a.program]); break;
     case "schedule": {
       if (typeof a.classNumber !== "string" || typeof a.selected !== "boolean") fail("Invalid section selection.");
       const state = store.getState(), catalog = state.catalog, scope = `${state.program}:${catalog.catalogYear}:${catalog.currentTerm.id}`;
@@ -80,12 +80,12 @@ export class WorkspaceService {
   }
   // Catalog data only changes on import, so reuse each composed catalog briefly instead of re-querying on every save.
   private static catalogCache = new Map<string, { expires: number; value: Promise<ProgramCatalog> }>();
-  private async catalog(program: string, additional: unknown = []) {
+  private async catalog(program: string) {
     if (program === "") return emptyCatalog();
-    const key = JSON.stringify([program, additional]), now = Date.now();
+    const key = program, now = Date.now();
     let entry = WorkspaceService.catalogCache.get(key);
     if (!entry || entry.expires <= now) {
-      const value = new BootstrapController(this.db).compose(program, additional);
+      const value = new BootstrapController(this.db).compose(program);
       entry = { expires: now + CATALOG_CACHE_MS, value };
       WorkspaceService.catalogCache.set(key, entry);
       value.catch(() => { if (WorkspaceService.catalogCache.get(key)?.value === value) WorkspaceService.catalogCache.delete(key); });
@@ -97,7 +97,7 @@ export class WorkspaceService {
     if (!object(value) || typeof value.program !== "string" || (value.program !== "" && !/^[a-z0-9-]{1,120}$/.test(value.program)) ||
         !Number.isSafeInteger(value.revision) || value.revision < 0 || !Array.isArray(value.completed) ||
         !["plans", "counts", "terms", "views", "schedules"].every(key => object(value[key])) || JSON.stringify(value).length > 500000) fail("Invalid guest workspace.");
-    const catalog = await this.catalog(value.program, value.additionalPrograms?.[value.program]);
+    const catalog = await this.catalog(value.program);
     const store = new PlanningStore(value.program, catalog);
     store.restore({ ...value, catalog, messages: {} } as State);
     return store;
@@ -127,7 +127,7 @@ export class WorkspaceService {
         if (result.status === "error") fail(result.message);
       } else {
         const catalogs: Record<string, ProgramCatalog> = { [before.program]: before.catalog };
-        if (command.kind === "selectProgram") catalogs[a.program] = await this.catalog(a.program, a.additionalPrograms ?? before.additionalPrograms?.[a.program]);
+        if (command.kind === "selectProgram") catalogs[a.program] = await this.catalog(a.program);
         let sections: SectionData | null = null, calendar: CalendarData | null = null;
         const term = command.kind === "syncPlan" ? a.term : command.kind === "agentAction" && a.action?.kind === "set_course_sections" ? a.action.term : undefined;
         if (term !== undefined) {
@@ -153,7 +153,7 @@ export class WorkspaceService {
     const tokenHash = workspaceHash(authorization);
     return this.safe(async () => {
       const existing = await storage.personalWorkspace.findUnique({ where: { tokenHash } });
-      if (existing) return this.read(authorization, storage);
+      if (existing) return this.read(authorization, storage, initialProgram);
       const program = initialProgram;
       const catalog = await this.catalog(program);
       const state = new PlanningStore(program, catalog).getState();
@@ -162,7 +162,7 @@ export class WorkspaceService {
     });
   }
   private response(workspace: { state: Prisma.JsonValue; version: number }) { return { state: workspace.state as unknown as State, version: workspace.version }; }
-  async read(authorization: unknown, storage: PrismaService = this.db) {
+  async read(authorization: unknown, storage: PrismaService = this.db, fallbackProgram?: string) {
     const tokenHash = workspaceHash(authorization);
     return this.safe(async () => {
       return storage.$transaction(async tx => {
@@ -171,11 +171,19 @@ export class WorkspaceService {
         await tx.$queryRaw`SELECT "id" FROM "PersonalWorkspace" WHERE "id" = ${workspace.id} FOR UPDATE`;
         const current = await tx.personalWorkspace.findUniqueOrThrow({ where: { id: workspace.id } });
         const state = current.state as unknown as State;
-        const catalog = await this.catalog(state.program, state.additionalPrograms?.[state.program]);
-        if (state.catalog.dataVersion === catalog.dataVersion && state.catalog.currentTerm.fetchedAt === catalog.currentTerm.fetchedAt) return this.response(current);
-        const refreshedState = { ...state, catalog, revision: state.revision + 1, undoRevision: undefined, undoRequestId: undefined };
+        let catalog: ProgramCatalog;
+        let program = state.program;
+        try { catalog = await this.catalog(program); }
+        catch (error) {
+          if (!(error instanceof NotFoundException) || !fallbackProgram || fallbackProgram === program) throw error;
+          program = fallbackProgram;
+          catalog = await this.catalog(program);
+        }
+        if (program === state.program && state.catalog.dataVersion === catalog.dataVersion && state.catalog.currentTerm.fetchedAt === catalog.currentTerm.fetchedAt) return this.response(current);
+        const recovered = program !== state.program;
+        const refreshedState = { ...state, program, catalog, revision: state.revision + 1, undoRevision: undefined, undoRequestId: undefined };
         const refreshed = await tx.personalWorkspace.update({ where: { id: current.id }, data: { state: json(refreshedState), version: { increment: 1 } } });
-        await tx.personalOperation.create({ data: { workspaceId: current.id, requestId: `catalog-${refreshed.version}`, fingerprint: createHash("sha256").update(JSON.stringify(catalog)).digest("hex"), kind: "catalog-refresh", before: json(state), result: json({ status: "success", message: "Catalog refreshed; personal plan preserved." }) } });
+        await tx.personalOperation.create({ data: { workspaceId: current.id, requestId: `catalog-${refreshed.version}`, fingerprint: createHash("sha256").update(JSON.stringify(catalog)).digest("hex"), kind: recovered ? "catalog-recovery" : "catalog-refresh", before: json(state), result: json({ status: "success", message: recovered ? "Saved workspace recovered to the major on your account." : "Catalog refreshed; personal plan preserved." }) } });
         return this.response(refreshed);
       }, { timeout: 15000 });
     });
@@ -203,10 +211,11 @@ export class WorkspaceService {
       if (!["view", "undo"].includes(command.kind)) {
         const program = (original.state as unknown as State).program;
         const saved = original.state as unknown as State;
-        catalogs[program] = await this.catalog(program, saved.additionalPrograms?.[program]);
-        if (command.kind === "selectProgram" && typeof command.args.program === "string") catalogs[command.args.program] = await this.catalog(command.args.program, command.args.additionalPrograms ?? saved.additionalPrograms?.[command.args.program]);
+        catalogs[program] = await this.catalog(program);
+        if (command.kind === "selectProgram" && typeof command.args.program === "string") catalogs[command.args.program] = await this.catalog(command.args.program);
         if (command.kind === "importLegacy") {
-          for (const program of ["computer-engineering", "software-engineering"]) catalogs[program] = await this.catalog(program);
+          if (typeof command.args.program !== "string" || !/^[a-z0-9-]{1,120}$/.test(command.args.program)) fail("Existing browser draft contains an invalid major.");
+          catalogs[command.args.program] = await this.catalog(command.args.program);
         }
       }
       return storage.$transaction(async tx => {
@@ -224,7 +233,7 @@ export class WorkspaceService {
         let result: ActionResult = { status: "success", message: "Saved." };
         if (command.kind === "importLegacy") {
           if (workspace.version !== 0 || before.revision !== 0) throw new ConflictException("Legacy browser data can only initialize an empty workspace.");
-          if (!["computer-engineering", "software-engineering"].includes(a.program) || !Array.isArray(a.completed) || a.completed.length > 1000 || a.completed.some((id: unknown) => typeof id !== "string" || !Object.values(catalogs).some(c => c.courses.some(course => course.id === id) || c.requirementGroups.some(group => group.items.some(item => item.id === id && item.type === "placeholder")))) || !object(a.schedules)) fail("Existing browser draft contains invalid catalog references. Original browser data has not been changed.");
+          if (!catalogs[a.program] || !Array.isArray(a.completed) || a.completed.length > 1000 || a.completed.some((id: unknown) => typeof id !== "string" || !Object.values(catalogs).some(c => c.courses.some(course => course.id === id) || c.requirementGroups.some(group => group.items.some(item => item.id === id && item.type === "placeholder")))) || !object(a.schedules)) fail("Existing browser draft contains invalid catalog references. Original browser data has not been changed.");
           const schedules: Record<string, string[]> = {};
           for (const [scope, numbers] of Object.entries(a.schedules)) {
             const catalog = Object.entries(catalogs).find(([program, c]) => scope === `${program}:${c.catalogYear}:${c.currentTerm.id}`)?.[1];
@@ -243,7 +252,7 @@ export class WorkspaceService {
             : await tx.personalOperation.findFirst({ where: { workspaceId: workspace.id, kind: { notIn: ["metadata", "undo"] } }, orderBy: { createdAt: "desc" } });
           if (!operation) fail("No saved change to undo.");
           const previous = operation!.before as unknown as State;
-          store.restore({ ...before, program: previous.program, additionalPrograms: previous.additionalPrograms, plans: previous.plans, counts: previous.counts, terms: previous.terms, startingTerms: previous.startingTerms, namedTerms: previous.namedTerms, semesterSlots: previous.semesterSlots, termOrder: previous.termOrder, completed: previous.completed, requirementChoices: previous.requirementChoices, schedules: previous.schedules, scheduleOfferings: previous.scheduleOfferings, catalog: previous.catalog, revision: before.revision + 1, undoRevision: undefined, undoRequestId: undefined });
+          store.restore({ ...before, program: previous.program, plans: previous.plans, counts: previous.counts, terms: previous.terms, startingTerms: previous.startingTerms, namedTerms: previous.namedTerms, semesterSlots: previous.semesterSlots, termOrder: previous.termOrder, completed: previous.completed, requirementChoices: previous.requirementChoices, schedules: previous.schedules, scheduleOfferings: previous.scheduleOfferings, catalog: previous.catalog, revision: before.revision + 1, undoRevision: undefined, undoRequestId: undefined });
           result = { status: "success", message: "Change undone and saved.", revision: before.revision + 1 };
         } else {
           const catalog = catalogs[before.program];

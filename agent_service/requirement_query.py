@@ -14,7 +14,7 @@ CATALOG_YEAR = MENU['catalog_year']
 PROGRAM_IDS = ('technical-electives', 'required-courses')
 MENU_PROMPT = '\n'.join(' | '.join([key, row['label'], *row['former_names'], *row['aliases']])
                         for key, row in CAMPUS.items()) + '\n' + (
-    'Program requirements (program_list only, never requirements_all or requirements_any): a requirement of a major '
+    'Major requirements (program_list only, never requirements_all or requirements_any): a requirement of a major '
     '(for example its technical electives, major preparation, core or required courses) rather than a campus designation above. '
     'Put the requirement name exactly as the student wrote it, or a program list ID from list_requirements, in program_list; '
     'code checks it against that program\'s catalog requirement menu. A campus designation above is never a program list: '

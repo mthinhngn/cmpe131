@@ -39,21 +39,19 @@ export class AuthService {
         await tx.$queryRaw`SELECT "id" FROM "PersonalWorkspace" WHERE "id" = ${workspace.id} FOR UPDATE`;
         const current = await tx.personalWorkspace.findUniqueOrThrow({ where: { id: workspace.id } });
         const before = current.state as unknown as State;
-        const additional = (input as any).additionalPrograms ?? before.additionalPrograms?.[fields.major] ?? [];
-        const catalog = await new BootstrapController(this.catalogDb).compose(fields.major, additional);
-        if (before.program !== fields.major || JSON.stringify(before.additionalPrograms?.[fields.major] ?? []) !== JSON.stringify(additional)) {
+        const catalog = await new BootstrapController(this.catalogDb).compose(fields.major);
+        if (before.program !== fields.major || before.catalog.selectedPrograms?.length !== 1 || before.catalog.selectedPrograms?.[0]?.slug !== fields.major) {
           const store = new PlanningStore(before.program, before.catalog);
           store.restore(before);
-          store.selectProgram(fields.major, catalog, additional);
+          store.selectProgram(fields.major, catalog);
           const state = { ...store.getState(), undoRevision: undefined, undoRequestId: undefined };
           await tx.personalWorkspace.update({ where: { id: current.id }, data: { state: JSON.parse(JSON.stringify(state)), version: { increment: 1 } } });
-          await tx.personalOperation.create({ data: { workspaceId: current.id, requestId: newToken(), fingerprint: hashToken(JSON.stringify(fields)), kind: "profile-program", before: JSON.parse(JSON.stringify(before)), result: { status: "success", message: "Program saved from Account settings." } } });
+          await tx.personalOperation.create({ data: { workspaceId: current.id, requestId: newToken(), fingerprint: hashToken(JSON.stringify(fields)), kind: "profile-program", before: JSON.parse(JSON.stringify(before)), result: { status: "success", message: "Major saved from Account settings." } } });
         }
       } else {
-        const additional = (input as any).additionalPrograms ?? [];
-        const catalog = await new BootstrapController(this.catalogDb).compose(fields.major, additional);
+        const catalog = await new BootstrapController(this.catalogDb).compose(fields.major);
         const store = new PlanningStore(fields.major, catalog);
-        store.selectProgram(fields.major, catalog, additional);
+        store.selectProgram(fields.major, catalog);
         await tx.personalWorkspace.create({ data: { tokenHash: hashToken(user.workspaceKey), state: JSON.parse(JSON.stringify(store.getState())) } });
       }
       return this.publicUser(await tx.user.update({ where: { id: user.id }, data: fields }));

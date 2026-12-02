@@ -60,8 +60,8 @@ export default function Prerequisites() {
         <section className="prereq-full-page" id="map-workspace">
           <ProductPageHeading title="Roadmap" />
           {!program ? <div className="prereq-empty" role="status">
-            <p>No program selected.</p>
-            <a href="/account">Choose your program to view its roadmap</a>
+            <p>No major selected.</p>
+            <a href="/account">Choose your major to view its roadmap</a>
           </div> : <Reveal className="prereq-map-frame" delay={90}>
             <div className="prereq-map-frame-topline">
               <span className="map-live-dot" />

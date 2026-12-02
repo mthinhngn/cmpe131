@@ -36,7 +36,7 @@ export async function universitySections(db: PrismaService, term: string): Promi
              OR COALESCE(s."lastSeenAt">=t."lastImportedAt",false)) IS TRUE AS listed
     FROM "Term" t LEFT JOIN "UniversitySectionRecord" s ON s."termId"=t.id
     WHERE t.id=${term} ORDER BY s."classNumber"`;
-  const offerings: CourseOffering[] = rows.flatMap(({ evidence: r, listed, lastSeenAt }) => r ? [{
+  let offerings: CourseOffering[] = rows.flatMap(({ evidence: r, listed, lastSeenAt }) => r ? [{
     courseCode: r.courseCode, classNumber: r.classNumber, sectionNumber: r.sectionNumber,
     component: r.component || "Unlisted", mode: r.mode, days: r.days, times: r.times,
     location: r.location, dates: r.dates, instructors: r.instructors,
@@ -44,6 +44,25 @@ export async function universitySections(db: PrismaService, term: string): Promi
     listed, lastSeenAt: lastSeenAt?.toISOString() ?? null,
     scheduleReview: !listed || !r.component || /\bcancel(?:led|ed)\b/i.test(r.notes || ""), notes: [r.mandatoryZoom, r.notes].filter(Boolean).join(" · "),
   }] : []);
+  // Fresh/local databases can contain the seeded legacy Section snapshot before the
+  // lossless UniversitySectionRecord importer has run. Keep Schedule usable in that
+  // state, but prefer imported records whenever they exist because they carry
+  // provenance, listing status, and unknown-seat information.
+  if (!offerings.length) {
+    const legacy = await db.$queryRaw<Array<{
+      courseCode: string; classNumber: string; sectionNumber: string; component: string; mode: string;
+      days: string; times: string; location: string; dates: string; instructors: string[];
+      openSeats: number; lastSeenAt: Date | null;
+    }>>`
+      SELECT c.code AS "courseCode",s."classNumber",s."sectionNumber",s.component,s.mode,s.days,s.times,
+             s.location,s.dates,s.instructors,s."openSeats",s."lastSeenAt"
+      FROM "Section" s JOIN "Course" c ON c.id=s."courseId"
+      WHERE s."termId"=${term} ORDER BY c.code,s."sectionNumber"`;
+    offerings = legacy.map(section => ({
+      ...section, seatsKnown: true, listed: true, scheduleReview: false,
+      lastSeenAt: section.lastSeenAt?.toISOString() ?? null,
+    }));
+  }
   const snapshot = rows[0];
   return { term, status: offerings.length ? "available" : "unavailable", offerings,
     sourceUrl: snapshot?.sourceUrl ?? `https://www.sjsu.edu/classes/schedules/${term}.php`,

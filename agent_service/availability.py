@@ -298,7 +298,7 @@ class Availability:
         elif program and not refers_to_workspace_program(program) and (not query or not question or mentions_phrase(question, program)):
             slug, candidates = self.requirements.resolve(program)
             if not slug:
-                return gap('unknown_program', f'Course Radar could not match "{program}" to one SJSU program.',
+                return gap('unknown_program', f'Course Radar could not match "{program}" to one SJSU major.',
                            program_query=program, candidates=candidates)
         if query:
             year = catalog_year or CATALOG_YEAR
@@ -350,13 +350,13 @@ class Availability:
                     outcome, rows = issue
                     names = ' · '.join(_menu_choice(r) for r in rows)
                     text = ('Which requirement do you mean? ' + names if outcome == 'ambiguous_requirement' else
-                            f'I could not match that to a requirement in this program\'s {year} catalog. Which requirement do you mean?'
+                            f'I could not match that to a requirement in this major\'s {year} catalog. Which requirement do you mean?'
                             + (f' Closest: {names}' if names else ''))
                     return gap(outcome, text, candidates=[{key: r.get(key) for key in ('id', 'label', 'scope', 'pattern')} for r in rows])
                 if row:
                     kind = base['requirement'] = row['id']
                 elif kind not in PROGRAM_IDS and kind not in {row['id'] for row in choices}:
-                    return gap('unknown_requirement', 'Which requirement from this program should I check?', candidates=choices)
+                    return gap('unknown_requirement', 'Which requirement from this major should I check?', candidates=choices)
                 listing = self.requirements.for_catalog(slug, kind, year) if catalog_year else self.requirements.get(slug, kind)
             else:
                 listing = {'programName': '', 'catalogYear': year, 'label': 'Class schedule', 'status': 'verified'}
@@ -375,7 +375,7 @@ class Availability:
                        'attributes': [attribute], 'requirement': key, 'requirementId': f'sjsu:{year}:{key}',
                        'coverage': 'section_designations'}
         if not listing:
-            return gap('unknown_program', f'Course Radar has no catalog entry for the program "{slug}".', program_query=slug)
+            return gap('unknown_program', f'Course Radar has no major catalog entry for "{slug}".', program_query=slug)
         name, year = listing['programName'], listing['catalogYear']
         kind = listing.get('requirement', kind)
         label = listing.get('label') or ('Technical electives' if kind == 'technical-electives' else area)

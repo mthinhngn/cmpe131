@@ -16,7 +16,8 @@ async function main() {
   });
   const catalogVersion = await prisma.catalogVersion.upsert({
     where: { programId_catalogYear: { programId: program.id, catalogYear: catalog.catalogYear } },
-    update: { dataVersion: catalog.dataVersion, sourceUrl: catalog.sourceUrl, lastVerifiedAt: new Date(catalog.lastVerifiedAt), semesterCount: 8 },
+    update: { dataVersion: catalog.dataVersion, sourceUrl: catalog.sourceUrl, lastVerifiedAt: new Date(catalog.lastVerifiedAt), semesterCount: 8,
+      programMetadata: { kind: "bachelor", sequenceKind: "official" } },
     create: {
       programId: program.id,
       catalogYear: catalog.catalogYear,
@@ -24,6 +25,7 @@ async function main() {
       sourceUrl: catalog.sourceUrl,
       lastVerifiedAt: new Date(catalog.lastVerifiedAt),
       semesterCount: 8,
+      programMetadata: { kind: "bachelor", sequenceKind: "official" },
     },
   });
 

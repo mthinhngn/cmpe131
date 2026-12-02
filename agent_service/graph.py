@@ -15,7 +15,11 @@ OPENAI_MODEL_ID = os.getenv('KIMI_OPENAI_MODEL', 'gpt-4.1')
 
 def create_graph(repository, model=None, web_agent=None, today=None):
     """Build the shared Course Action executor for focused tests, without an advisor."""
-    model = model if model is not None else ChatGroq(model=MODEL_ID, temperature=0, max_retries=0, timeout=35, max_tokens=1500)
+    if model is None:
+        model = (ChatGroq(model=MODEL_ID, temperature=0, max_retries=0, timeout=35, max_tokens=1500)
+                 if os.getenv("GROQ_API_KEY") else ChatOpenAI(model=os.getenv('KIMI_SMALL_MODEL', 'gpt-4.1-mini'),
+                 temperature=0, max_retries=0, timeout=25, max_tokens=2000, api_key=os.getenv('OPENAI_API_KEY'),
+                 base_url='https://api.openai.com/v1'))
     web_agent = web_agent if web_agent is not None else CachedWebAgent(create_web_search_agent())
     # Keep the action transport at the root checkpoint so suspended action state
     # remains visible to the HTTP adapter. Web Search has its own private graph.
@@ -62,8 +66,8 @@ def create_runtime_graph(repository, transcript=None):
     from .research_agent import ResearchAgent
     from .professor_ratings import professor_ratings
     model = ChatOpenAI(model=OPENAI_MODEL_ID, temperature=0, max_retries=0, timeout=35, max_tokens=2500, api_key=os.getenv('OPENAI_API_KEY'), base_url='https://api.openai.com/v1')
-    action_model = ChatGroq(model=MODEL_ID, temperature=0, max_retries=0, timeout=35, max_tokens=1500)
     small = ChatOpenAI(model=os.getenv('KIMI_SMALL_MODEL', 'gpt-4.1-mini'), temperature=0, max_retries=0, timeout=25, max_tokens=2000, api_key=os.getenv('OPENAI_API_KEY'), base_url='https://api.openai.com/v1')
+    action_model = ChatGroq(model=MODEL_ID, temperature=0, max_retries=0, timeout=35, max_tokens=1500) if os.getenv("GROQ_API_KEY") else small
     web = CachedWebAgent(create_web_search_agent())
     advisor = build_advisor(model, small, Availability(repository), web, catalog=CatalogRAG(),
                             transcript=transcript, reviews=ResearchAgent(model=small), ratings=professor_ratings,

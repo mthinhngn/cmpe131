@@ -5,7 +5,6 @@ export function requirementItemUnits(item: RequirementItem) {
   return Number(text.match(/(\d+(?:\.\d+)?)\s*(?:[-–]\s*\d+(?:\.\d+)?\s*)?units?/i)?.[1] ?? 0);
 }
 
-const primaryRequirementGroups = (catalog: ProgramCatalog) => catalog.requirementGroups.filter(group => !group.id?.startsWith("additional-"));
 const normalizedChoiceText = (item: RequirementItem) => (item.description ?? "").trim().replace(/\s+/g, " ").toLowerCase();
 const isExplicitChoice = (item: RequirementItem) => item.type === "course" && !!item.courseId && /\bchoose\s+(?:one|1)\b|\bone\s+of\b/i.test(item.description ?? "");
 
@@ -16,13 +15,13 @@ export type ProgramUnitRequirement = {
   label: string;
 };
 
-/** Logical primary-major requirements used for unit progress. Alternative courses count as one requirement. */
+/** Logical major requirements used for unit progress. Alternative courses count as one requirement. */
 export function programUnitRequirements(catalog: ProgramCatalog): ProgramUnitRequirement[] {
   const courses = new Map(catalog.courses.map(course => [course.id, course]));
   const seenNamedCourses = new Set<string>();
   const result: ProgramUnitRequirement[] = [];
 
-  for (const group of primaryRequirementGroups(catalog)) {
+  for (const group of catalog.requirementGroups) {
     const explicitChoices = new Map<string, RequirementItem[]>();
     for (const item of group.items) {
       if (isExplicitChoice(item)) {
@@ -56,7 +55,7 @@ export function programUnitRequirements(catalog: ProgramCatalog): ProgramUnitReq
   return result;
 }
 
-/** Total units required by the primary major, excluding additional minor/certificate groups. */
+/** Total units required by the selected major. */
 export function requiredProgramUnits(catalog: ProgramCatalog) {
   return programUnitRequirements(catalog).reduce((sum, requirement) => sum + requirement.units, 0);
 }

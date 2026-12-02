@@ -25,7 +25,7 @@ from .graph import create_runtime_graph, turn_state, OPENAI_MODEL_ID
 from .kimi_budget import Budget, BudgetExhausted, active_budget
 from .kimi_contracts import KimiHistory, KimiDecision
 from .memory_repository import PostgresMemory, learn
-from .identity import owner as resolve_owner
+from .identity import auth_bridge_fingerprint, auth_bridge_url, owner as resolve_owner
 from .telemetry import trace_event, enable
 from .transcripts import TranscriptService
 from .transcript_routes import transcript_router
@@ -292,7 +292,7 @@ class RequestManager:
 
 
 manager = None
-ASSISTANT_KEYS = ('OPENAI_API_KEY', 'GROQ_API_KEY')
+ASSISTANT_KEYS = ('OPENAI_API_KEY',)
 
 
 def missing_assistant_keys():
@@ -303,7 +303,7 @@ def missing_assistant_keys():
 async def lifespan(app):
     global manager
     memory = PostgresMemory()
-    if os.getenv('KIMI_AUTH_URL'):
+    if auth_bridge_url():
         memory.initialize()
         transcript_service.initialize()
     if os.getenv('LANGFUSE_PUBLIC_KEY') and os.getenv('LANGFUSE_SECRET_KEY'):
@@ -396,7 +396,7 @@ def professor_section_ratings(profile_id: int):
 
 @app.get("/agent/health")
 def health():
-    return {"status": "ok", "provider": "openai", "model": OPENAI_MODEL_ID, "assistant_configured": manager.graph is not None, "openai_configured": bool(os.getenv("OPENAI_API_KEY")), "groq_configured": bool(os.getenv("GROQ_API_KEY")), "web_search_configured": bool(os.getenv("TAVILY_API_KEY")), "agents": ["kimi", "web_search", "course_action"], "account_memory_configured": bool(os.getenv('KIMI_AUTH_URL')), "tracing": "configured" if manager.tracing else "not_configured", "instance_id": INSTANCE_ID,
+    return {"status": "ok", "provider": "openai", "model": OPENAI_MODEL_ID, "assistant_configured": manager.graph is not None, "openai_configured": bool(os.getenv("OPENAI_API_KEY")), "groq_configured": bool(os.getenv("GROQ_API_KEY")), "web_search_configured": bool(os.getenv("TAVILY_API_KEY")), "agents": ["kimi", "web_search", "course_action"], "account_memory_configured": auth_bridge_url() is not None, "auth_bridge_fingerprint": auth_bridge_fingerprint(), "tracing": "configured" if manager.tracing else "not_configured", "instance_id": INSTANCE_ID,
             'git': CHECKOUT, 'processStartedAt': PROCESS_STARTED_AT, 'pid': os.getpid(), **CatalogRepository().data_versions()}
 
 

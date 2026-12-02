@@ -178,7 +178,7 @@ class TranscriptService:
         account_owner(owner)
         # Onboarding uploads precede major selection; an empty program uses the university catalog.
         if not isinstance(program, str) or (program and not re.fullmatch(r'[a-z0-9-]{1,120}', program)):
-            raise ValueError('Select a valid catalog program')
+            raise ValueError('Select a valid major')
         with self.lock:
             if self.store.get(owner):
                 raise ValueError('Delete the existing transcript before uploading another')

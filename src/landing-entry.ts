@@ -1,6 +1,7 @@
 import markup from "./main-landing.html?raw";
 import "./main-landing.css";
 import { productNavigation } from "./product-navigation";
+import { apiEndpoint } from "./api";
 
 // The selected map-b landing has its own document styles, just like the
 // reference and workspace entries. No workspace CSS is loaded into this page.
@@ -15,6 +16,17 @@ for (const id of ["product-navigation", "footer-navigation"]) {
     link.textContent = label;
     return link;
   }));
+}
+
+const accountLink = document.getElementById("landing-account-link") as HTMLAnchorElement | null;
+if (accountLink) {
+  void fetch(apiEndpoint("auth/me"), { credentials: "include", cache: "no-store", signal: AbortSignal.timeout(5000) })
+    .then(async response => {
+      if (!response.ok) return;
+      const result = await response.json();
+      if (result?.user) accountLink.textContent = "My profile";
+    })
+    .catch(() => { /* Landing still works if account status is temporarily unavailable. */ });
 }
 
 const map = document.querySelector<HTMLIFrameElement>("#map")!;

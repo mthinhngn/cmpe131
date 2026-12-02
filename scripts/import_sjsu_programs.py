@@ -234,7 +234,8 @@ def roadmap_index():
 def normalize_one(entry):
     roadmap_by_title = roadmap_index()
     title = text(entry["title"])
-    if kind(title) == "other": return None
+    program_kind = kind(title)
+    if program_kind not in {"bachelor", "master", "doctoral", "combined"}: return None
     poid = parse_qs(urlsplit(entry["url"]).query)["poid"][0]
     path = DIRECTORY / "sources" / f"{poid}.html"
     if not path.exists(): return {"missing": entry}
@@ -262,8 +263,8 @@ def normalize_one(entry):
             c[field+"ManualReview"] = conditional_dependency(c.get(field+"Text"))
     if not roadmap:
         if not items:
-            items = [{"id": key+"-advisor-approved-requirements", "type": "placeholder", "label": "Advisor-approved program requirements", "description": "This catalog entry does not publish a fixed course sequence. Review the official program information and confirm an individual program of study with the department."}]
-        count = {"bachelor": 8, "combined": 10, "master": 4, "doctoral": 6}.get(kind(title), 2)
+            items = [{"id": key+"-advisor-approved-requirements", "type": "placeholder", "label": "Advisor-approved major requirements", "description": "This major catalog entry does not publish a fixed course sequence. Review the official major information and confirm an individual major plan with the department."}]
+        count = {"bachelor": 8, "combined": 10, "master": 4, "doctoral": 6}[program_kind]
         groups = [[] for _ in range(count)]
         # Preserve source order, distribute source-listed requirements, and label the result draft.
         # Prerequisite-aware refinement happens after course catalog enrichment.
@@ -277,7 +278,7 @@ def normalize_one(entry):
                 item.pop("code")
                 item.update(type="placeholder", label=f"Repeat: {code}", description=f"{courses[code]['units']} units. Repeated enrollment in {code}; verify repeat-credit limits and required number of terms.")
             if code: seen.add(code)
-    return {"slug": key, "title": title, "kind": kind(title), "sourceUrl": entry["url"], "sourceId": poid,
+    return {"slug": key, "title": title, "kind": program_kind, "sourceUrl": entry["url"], "sourceId": poid,
                      "catalogYear": YEAR, "sequenceKind": sequence, "roadmapUrl": source["url"] if source and sequence=="official" else None,
                      "sections": records, "courses": list(courses.values()), "groups": roadmap,
                      "technicalCodes": sorted({c["code"] for r in records if re.search(r"technical.*elective", r["title"], re.I) for c in r["courses"]}),
@@ -336,7 +337,7 @@ def publish(result):
             for c in p["courses"]:
                 cv_id = f"{version_id}:{slug(c['code'])}"
                 versions[c["code"]] = cv_id
-                conn.execute('INSERT INTO "CourseVersion" (id,"courseId","catalogVersionId",title,description,units,"prerequisiteText") VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT ("courseId","catalogVersionId") DO UPDATE SET title=EXCLUDED.title,units=EXCLUDED.units,description=EXCLUDED.description,"prerequisiteText"=EXCLUDED."prerequisiteText"', (cv_id,known[c["code"]],version_id,c["title"],c.get("description", "Listed in the official program requirements. See the source for full course conditions."),c["units"]," ".join([c.get("prerequisiteText", "Prerequisite details have not yet been verified for this program; check the official catalog."), ("Corequisites: "+c["corequisiteText"]) if c.get("corequisiteText") else ""]).strip()))
+                conn.execute('INSERT INTO "CourseVersion" (id,"courseId","catalogVersionId",title,description,units,"prerequisiteText") VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT ("courseId","catalogVersionId") DO UPDATE SET title=EXCLUDED.title,units=EXCLUDED.units,description=EXCLUDED.description,"prerequisiteText"=EXCLUDED."prerequisiteText"', (cv_id,known[c["code"]],version_id,c["title"],c.get("description", "Listed in the official major requirements. See the source for full course conditions."),c["units"]," ".join([c.get("prerequisiteText", "Prerequisite details have not yet been verified for this major; check the official catalog."), ("Corequisites: "+c["corequisiteText"]) if c.get("corequisiteText") else ""]).strip()))
                 versions[c["code"]] = conn.execute('SELECT id FROM "CourseVersion" WHERE "courseId"=%s AND "catalogVersionId"=%s',(known[c["code"]],version_id)).fetchone()[0]
             for c in p["courses"]:
                 cv_id = versions[c["code"]]

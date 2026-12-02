@@ -2,7 +2,7 @@ import { apiEndpoint } from "./api";
 import { staticPreview } from "./static-preview";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useCatalog } from "./CatalogContext";
-import { nextRegularTerm, requiredComponents, scheduleScope, termForSlot, termName } from "./scheduleTerms";
+import { canSyncScheduleTerm, nextRegularTerm, requiredComponents, scheduleScope, termForSlot, termName } from "./scheduleTerms";
 import type { CourseOffering, SectionData } from "./types";
 import type { ActionResult } from "./planning";
 import type { PlanCoordinator, PlanPreview } from "./PersistentPlanningStore";
@@ -101,7 +101,7 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
     if (!args.chooseAgain) {
       const active = latest.current.catalog;
       const id = kind === "agentAction" ? args.action.course_id : args.id, course = active.courseById.get(id);
-      if (!course) return failure("The course is not in the active program.");
+      if (!course) return failure("The course is not in the active major.");
       try {
         const result = await save("syncPlan", { baseKind: kind, baseArgs: args, selected: [] });
         setNotice(`${course.code}: ${result.message}`);
@@ -115,7 +115,7 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
     try {
       const active = latest.current.catalog;
       const id = kind === "agentAction" ? args.action.course_id : args.id, course = active.courseById.get(id);
-      if (!course) return failure("The course is not in the active program.");
+      if (!course) return failure("The course is not in the active major.");
       const removing = kind === "removePlan" || kind === "agentAction" && args.action.kind === "remove_course_from_plan";
       const slot = kind === "agentAction" ? args.action.semester_slot : args.semester;
       const destination = removing ? undefined : termForSlot(active.termToSlot, slot);
@@ -126,7 +126,7 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
       if (stamp() !== initial || token !== generation.current) return failure("The plan or profile changed. Please try again.");
       const windowTerms = cal?.status === "verified" && cal.current_term && cal.as_of <= day() && day() <= cal.valid_until
         ? [`${cal.current_term.season}-${cal.current_term.year}`, nextRegularTerm(`${cal.current_term.season}-${cal.current_term.year}`)] : [];
-      const term = destination && (windowTerms.includes(destination) || /^(winter|summer)-/.test(destination) && (active.catalog.availableTerms ?? []).includes(destination)) ? destination : undefined;
+      const term = canSyncScheduleTerm(destination, windowTerms, active.catalog.availableTerms ?? []) ? destination : undefined;
       let chosen: string[] = [], chosenOfferings: CourseOffering[] = [], unavailable = false;
       if (term) {
         const current = selectedIn(term).filter(o => o.courseCode === course.code);

@@ -24,7 +24,7 @@ export class WorkspaceController {
   @Header("Cache-Control", "no-store")
   @Get() async read(@Headers("cookie") cookie: unknown, @Headers("authorization") guest: unknown, @Headers("x-workspace-user") expected: unknown) {
     const owner = await this.owner(cookie, guest, expected);
-    return owner.storage ? this.workspaces.read(owner.credential, owner.storage) : this.workspaces.guest();
+    return owner.storage ? this.workspaces.read(owner.credential, owner.storage, owner.major) : this.workspaces.guest();
   }
   @Header("Cache-Control", "no-store")
   @Post("operations") async execute(@Headers("cookie") cookie: unknown, @Headers("authorization") guest: unknown, @Headers("x-workspace-user") expected: unknown, @Body() body: unknown) {

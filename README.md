@@ -33,8 +33,8 @@ flowchart TB
 
   subgraph Helpers["Assistant helpers"]
     direction TB
-    Action["Course Action<br/>Groq"]
-    Web["Web Search<br/>Groq + Tavily"]
+    Action["Course Action<br/>Groq or OpenAI fallback"]
+    Web["Web Search<br/>OpenAI/Groq + optional Tavily"]
     RAG["Catalog search<br/>LlamaIndex"]
   end
 
@@ -152,7 +152,7 @@ python -B -m scripts.import_requirements --write
 npm run dev:all
 ```
 
-Open http://localhost:5175. The seed includes Computer Engineering and Software Engineering. To plan without signing in, choose your program under **Account → Guest workspace**. Browsing and manual planning work without AI keys.
+Open http://localhost:5175. The seed includes Computer Engineering and Software Engineering. To plan without signing in, choose your major under **Account → Guest workspace**. Browsing and manual planning work without AI keys.
 
 ### Add more SJSU data
 
@@ -165,7 +165,7 @@ python scripts/import_sjsu.py --schedules-only --write-db
 python -B -m scripts.import_requirements --write
 ```
 
-To add the full program directory and roadmaps, run the collectors in order. If a collector fails, rerun it before continuing.
+To add the full major directory and roadmaps, run the collectors in order. If a collector fails, rerun it before continuing.
 
 ```bash
 npx playwright install chromium --only-shell
@@ -179,7 +179,7 @@ python -B -m scripts.import_requirements --write
 
 ### Enable the AI assistant
 
-Set `OPENAI_API_KEY` and `GROQ_API_KEY` in `.env` and restart the app. Set `TAVILY_API_KEY` to enable web search. After importing SJSU data, you can build the assistant's semantic catalog index with paid OpenAI embeddings.
+Set `OPENAI_API_KEY` in `.env` and restart the app. `GROQ_API_KEY` is optional; without it, Course Action/calendar helper calls fall back to the OpenAI small model. Set `TAVILY_API_KEY` only to enable live web search. After importing SJSU data, you can build the assistant's semantic catalog index with paid OpenAI embeddings.
 
 ```bash
 python scripts/build_kimi_catalog.py --embed

@@ -15,11 +15,13 @@ export function ProgramModeBar() {
     let active = true;
     void fetch(apiEndpoint("bootstrap/programs"), { signal: AbortSignal.timeout(15000) })
       .then(async response => {
-        if (!response.ok) throw Error("Could not load the SJSU program directory.");
-        return (await response.json()).programs as Program[];
+        if (!response.ok) throw Error("Could not load the SJSU major directory.");
+        const items = (await response.json()).programs as Program[];
+        if (!Array.isArray(items) || !items.length) throw Error("No SJSU majors are available right now.");
+        return items;
       })
       .then(items => { if (active) setPrograms(items); })
-      .catch(error => { if (active) setDirectoryError(error instanceof Error ? error.message : "Could not load programs."); });
+      .catch(error => { if (active) setDirectoryError(error instanceof Error ? error.message : "Could not load majors."); });
     return () => { active = false; };
   }, []);
 

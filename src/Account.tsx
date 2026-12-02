@@ -111,7 +111,6 @@ function ProfileSetup({ user }: { user: AccountUser }) {
   const initial = splitSemester(user.startingSemester);
   const [name, setName] = useState(user.name);
   const [major, setMajor] = useState(user.major);
-  const [additional, setAdditional] = useState<string[]>([]);
   const [importRows, setImportRows] = useState<string[] | null>(null);
   const [term, setTerm] = useState(initial.term);
   const [year, setYear] = useState(initial.year || String(thisYear));
@@ -144,7 +143,7 @@ function ProfileSetup({ user }: { user: AccountUser }) {
   </main>;
 
   const save = (e: FormEvent) => { e.preventDefault(); void run(async () => {
-    const result = await authRequest("profile", { name, major, additionalPrograms: additional, startingSemester: `${term} ${year}` });
+    const result = await authRequest("profile", { name, major, startingSemester: `${term} ${year}` });
     if (importRows?.length) await importReviewedTranscript(result.user, await transcriptRequest(), importRows);
     update(result.user); window.location.assign("/planner");
   }); };
@@ -156,7 +155,7 @@ function ProfileSetup({ user }: { user: AccountUser }) {
     <form onSubmit={save}>
       <label className="acct-field"><span>Name</span><input className="acct-input" name="name" autoComplete="name" value={name} onChange={e => setName(e.target.value)} maxLength={100} required disabled={busy} /></label>
       <label className="acct-field"><span>Email</span><input className="acct-input" type="email" value={user.email} readOnly /></label>
-      <ProgramFields value={major} onChange={slug => { setMajor(slug); setAdditional([]); }} additional={additional} onAdditional={setAdditional} disabled={busy} />
+      <ProgramFields value={major} onChange={setMajor} disabled={busy} />
       <div className="acct-row2">
         <Segmented name="term" legend="First semester at SJSU" options={terms.map(t => [t, t] as const)} value={term} onChange={setTerm} disabled={busy} />
         <div className="acct-field acct-year"><span className="sr-only">Year</span><SelectionMenu label="Year" value={year} onChange={setYear} options={years(year).map(y => ({ slug:y, title:y }))} disabled={busy} /></div>
@@ -200,18 +199,17 @@ function ProfileSection({ user }: { user: AccountUser }) {
 
 function DegreeSection({ user }: { user: AccountUser }) {
   const { update } = useAuth();
-  const { catalog, planningStore, additionalPrograms } = useCatalog();
+  const { catalog, planningStore } = useCatalog();
   const { busy, error, message, run } = useAction();
   const initial = splitSemester(user.startingSemester);
   const [major, setMajor] = useState(user.major);
-  const [additional, setAdditional] = useState(additionalPrograms);
   const [term, setTerm] = useState(initial.term);
   const [year, setYear] = useState(initial.year);
-  const changed = JSON.stringify(additional) !== JSON.stringify(additionalPrograms) || major !== user.major || `${term} ${year}` !== user.startingSemester;
-  const save = (e: FormEvent) => { e.preventDefault(); void run(async () => { const result = await authRequest("profile", { name: user.name, major, additionalPrograms: additional, startingSemester: `${term} ${year}` }); update(result.user); await planningStore.load(); return "Degree saved."; }); };
+  const changed = major !== user.major || `${term} ${year}` !== user.startingSemester;
+  const save = (e: FormEvent) => { e.preventDefault(); void run(async () => { const result = await authRequest("profile", { name: user.name, major, startingSemester: `${term} ${year}` }); update(result.user); await planningStore.load(); return "Degree saved."; }); };
   return <Section title="Degree" sub="What-if previews don’t change these.">
     <form onSubmit={save}>
-      <ProgramFields value={major} onChange={slug => { setMajor(slug); setAdditional(planningStore.getState().additionalPrograms?.[slug] ?? []); }} additional={additional} onAdditional={setAdditional} disabled={busy} />
+      <ProgramFields value={major} onChange={setMajor} disabled={busy} />
       <fieldset className="acct-fieldset" disabled={busy}><legend className="acct-legend">First semester at SJSU</legend><div className="acct-row2">
         <SelectionMenu label="Term" value={term} onChange={setTerm} options={terms.map(t => ({ slug:t, title:t }))} disabled={busy} />
         <SelectionMenu label="Year" value={year} onChange={setYear} options={years(year).map(y => ({ slug:y, title:y }))} disabled={busy} />
@@ -243,6 +241,7 @@ function TranscriptManager({ user, setup = false, onSelection }: { user: Account
   const [consent, setConsent] = useState(false);
   const [transcript, setTranscript] = useState<Transcript>({ status: "none", courses: [] });
   const [loadStatus, setLoadStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [loadError, setLoadError] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
   const [workspace, setWorkspace] = useState<State>();
@@ -256,14 +255,17 @@ function TranscriptManager({ user, setup = false, onSelection }: { user: Account
   useEffect(() => {
     let active = true;
     setLoadStatus("loading");
+    setLoadError("");
     void transcriptRequest()
       .then(value => {
         if (!active) return;
         accept(value);
         setLoadStatus("ready");
       })
-      .catch(() => {
-        if (active) setLoadStatus("error");
+      .catch(error => {
+        if (!active) return;
+        setLoadError(error instanceof Error ? error.message : "We couldn’t load your transcript. Check your connection and try again.");
+        setLoadStatus("error");
       });
     return () => { active = false; };
   }, [user.id, loadAttempt]);
@@ -292,7 +294,7 @@ function TranscriptManager({ user, setup = false, onSelection }: { user: Account
   if (loadStatus === "error") {
     return (
       <>
-        <p className="acct-error acct-transcript-error" role="alert">We couldn’t load your transcript. Check your connection and try again.</p>
+        <p className="acct-error acct-transcript-error" role="alert">{loadError || "We couldn’t load your transcript. Check your connection and try again."}</p>
         <button type="button" className="acct-btn acct-btn-line" onClick={() => setLoadAttempt(attempt => attempt + 1)}>
           Retry
         </button>
@@ -336,15 +338,14 @@ function SessionSection() {
 }
 
 function GuestWorkspace() {
-  const { catalog, program, startingTerm, planningStore, additionalPrograms } = useCatalog();
+  const { catalog, program, startingTerm, planningStore } = useCatalog();
   const { busy, error, message, run } = useAction();
   const [major, setMajor] = useState(program);
-  const [additional, setAdditional] = useState(additionalPrograms);
   const [start, setStart] = useState(startingTerm || "");
-  useEffect(() => { setMajor(program); setAdditional(additionalPrograms); }, [program, JSON.stringify(additionalPrograms)]);
+  useEffect(() => { setMajor(program); }, [program]);
   useEffect(() => setStart(startingTerm || ""), [startingTerm]);
   const save = (e: FormEvent) => { e.preventDefault(); void run(async () => {
-    for (const [kind, args] of [["selectProgram", { program: major, additionalPrograms: additional }], ["setStartingTerm", { term: start || null }]] as const) {
+    for (const [kind, args] of [["selectProgram", { program: major }], ["setStartingTerm", { term: start || null }]] as const) {
       const result = await planningStore.command(kind, args);
       if (result.status === "error") throw Error(result.message);
     }
@@ -354,7 +355,7 @@ function GuestWorkspace() {
     <h2 id="acct-guest-heading">Guest workspace</h2>
     <p className="acct-muted">Temporary in this tab · Close the tab to discard · {catalog.catalogYear} catalog · {catalog.currentTerm.name} sections</p>
     <form onSubmit={save}>
-      <ProgramFields value={major} onChange={slug => { setMajor(slug); setAdditional(planningStore.getState().additionalPrograms?.[slug] ?? []); }} additional={additional} onAdditional={setAdditional} disabled={busy} primaryHelp="Saved in this tab only." />
+      <ProgramFields value={major} onChange={setMajor} disabled={busy} primaryHelp="Saved in this tab only." />
       <div className="acct-field"><span>First semester</span><SelectionMenu searchable eager label="First semester" value={start} onChange={setStart} disabled={busy} options={[{ slug:"", title:"Not set" }, ...Array.from({ length:21 }, (_,i) => thisYear - 10 + i).flatMap(y => ["spring", "summer", "fall", "winter"].map(t => ({ slug:`${t}-${y}`, title:`${t[0].toUpperCase() + t.slice(1)} ${y}` })))]} /></div>
       <button className="acct-btn acct-btn-line" disabled={busy}>{busy ? "Updating…" : "Apply guest settings"}</button>
     </form>

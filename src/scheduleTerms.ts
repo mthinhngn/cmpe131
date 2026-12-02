@@ -16,6 +16,9 @@ export function scheduleSourceDate(date: string) {
 export function termForSlot(mapping: Record<string, number>, slot: PlanSlot | undefined): string | undefined {
   return typeof slot === "string" ? slot : Object.keys(mapping).find(term => mapping[term] === slot);
 }
+export function canSyncScheduleTerm(term: string | undefined, verifiedTerms: readonly string[], importedTerms: readonly string[]) {
+  return !!term && (verifiedTerms.includes(term) || importedTerms.includes(term));
+}
 export function scheduleScope(program: string, catalogYear: string, term: string) {
   return `${program}:${catalogYear}:${term}`;
 }

@@ -25,7 +25,7 @@ export function syncPlan(store: PlanningStore, args: Record<string, any>, calend
   if (!payload || !["setPlan", "removePlan", "agentAction", "removeSection"].includes(kind)) fail("Invalid synchronized change.");
   const id = kind === "agentAction" ? payload.action?.course_id : payload.id;
   const course = before.catalog.courses.find(c => c.id === id);
-  if (!course) fail("Unknown course in current program.");
+  if (!course) fail("Unknown course in current major.");
   const code = course!.code;
   const old = store.plans[id];
   const term = args.term as string | undefined;
@@ -50,7 +50,8 @@ export function syncPlan(store: PlanningStore, args: Record<string, any>, calend
   }
   if (term) {
     const destination = kind === "agentAction" ? payload.action?.semester_slot : payload.semester;
-    if ((!monitored.includes(term) && !(/^(winter|summer)-/.test(term) && before.catalog.availableTerms?.includes(term) && sections?.status === "available")) || termFor(start, destination) !== term) fail("The destination no longer matches the verified current/next semester and your profile. Refresh before trying again.");
+    const imported = before.catalog.availableTerms?.includes(term) ?? false;
+    if ((!monitored.includes(term) && !imported) || termFor(start, destination) !== term) fail("The destination no longer matches an imported or verified semester and your profile. Refresh before trying again.");
     const available = sections?.status === "available" && sections.term === term ? sections.offerings.filter(o => o.courseCode === code && !o.scheduleReview) : [];
     chosen = selected.map(n => available.find(o => o.classNumber === n) ?? fail("A selected section is no longer published for this course and semester."));
     if (available.length) {

@@ -12,7 +12,6 @@ export type PendingAction = { operation: "add" | "move"; course: string; revisio
 export type ChatMessage = { id: string; role: "user" | "assistant"; text: string; status?: string; edits?: Edit[]; revision?: number; proposal?: Proposal; pending?: PendingAction };
 export type State = {
   program: string; catalog: ProgramCatalog; completed: string[]; revision: number;
-  additionalPrograms?: Record<string, string[]>;
   requirementChoices?: Record<string, Record<string, string>>;
   plans: Record<string, Plans>; counts: Record<string, number>; terms: Record<string, Record<number, string>>;
   messages: Record<string, ChatMessage[]>; schedules: Record<string, string[]>;
@@ -68,9 +67,9 @@ export class PlanningStore {
   get semesterCount() { return Math.max(0, ...this.semesterSlots); }
   get nextSemester() { return Math.max(this.state.catalog.requirementGroups.length, this.state.counts[this.state.program] ?? 0, this.semesterCount) + 1; }
   validSlot(slot: unknown) { return isNamedSlot(slot) || typeof slot === "number" && this.semesterSlots.includes(slot); }
-  selectProgram(program: string, catalog: ProgramCatalog, additionalPrograms?: string[]) {
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(program) || !catalog) throw new Error("Invalid program.");
-    this.update({ program, catalog, ...(additionalPrograms ? { additionalPrograms: { ...this.state.additionalPrograms, [program]: additionalPrograms } } : {}) });
+  selectProgram(program: string, catalog: ProgramCatalog) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(program) || !catalog) throw new Error("Invalid major.");
+    this.update({ program, catalog });
   }
   setCatalog(catalog: ProgramCatalog) { this.update({ catalog }); }
   invalidate() { this.update({}); }
@@ -210,7 +209,7 @@ export class PlanningStore {
     return actions.map(action => {
       const matches = /^(this|selected) course$/i.test(action.course.trim())
         ? this.state.catalog.courses.filter(c => c.id === selectedCourseId) : findCourses(this.state.catalog.courses, action.course);
-      if (matches.length !== 1) throw new Error(matches.length ? `Which course: ${matches.slice(0, 6).map(c => c.code).join(", ")}?` : `Which course do you mean by “${action.course}”? It is not resolved in the current program. Select a listed course or check the program and full course code.`);
+      if (matches.length !== 1) throw new Error(matches.length ? `Which course: ${matches.slice(0, 6).map(c => c.code).join(", ")}?` : `Which course do you mean by “${action.course}”? It is not resolved in the current major. Select a listed course or check the major and full course code.`);
       const course = matches[0];
       if (seen.has(course.id)) throw new Error("Use one action per course in a proposal.");
       seen.add(course.id);
@@ -233,7 +232,7 @@ export class PlanningStore {
         if (this.executed.get(proposal.requestId) !== fingerprint) throw new Error("Request ID was reused with different arguments.");
         return { status: "unchanged", message: "This request was already applied. Nothing changed." };
       }
-      if (proposal.program !== this.state.program || proposal.revision !== this.state.revision) throw new Error("Your plan, program, or catalog changed. Send the request again using the current plan.");
+      if (proposal.program !== this.state.program || proposal.revision !== this.state.revision) throw new Error("Your plan, major, or catalog changed. Send the request again using the current plan.");
       const actions = parseActions(proposal.actions);
       const edits = this.resolve(actions, proposal.selectedCourseId);
       // PostgreSQL JSONB may reorder object keys. Compare plan values, not serialization.
