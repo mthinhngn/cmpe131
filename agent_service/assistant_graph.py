@@ -43,9 +43,18 @@ def create_assistant_graph(repository, advisor, web_agent, *, action_model, sect
             action = prepare_sections(course, d, ctx, sections(d.section_term))
             planned = next((p for p in ctx.get('plan', []) if p['course_id'] == course['course_id']), None)
             label = d.section_term.replace('-', ' ').title()
-            if planned and Progress.term_label(planned['semester_slot'], ctx) != label:
+            where = Progress.term_label(planned['semester_slot'], ctx) if planned else None
+            elsewhere = where and where != label
+            moves = [s for s in state.get('steps', []) if s['kind'] == 'move_course_in_plan' and s.get('move_from')]
+            if moves and not state.get('outcomes'):
+                expected = {'slot': planned['semester_slot'], 'label': where} if planned else None
+                if len(moves) != 1 or moves[0]['move_from'] != expected:
+                    raise ValueError('The planned course or its semester changed. Ask again to confirm the updated change.')
+            # The loop adds a move step only when the student named this term. Never move twice in one request.
+            if elsewhere and (state.get('outcomes') or not any(
+                    s['course_query'] == course['code'] and s['term'] == label for s in moves)):
                 raise ValueError('The course is planned in another term. Ask to move it before selecting these sections.')
-            if not planned:
+            if not planned or elsewhere:
                 start = planner_start(ctx)
                 if not start:
                     raise ValueError('Set your starting term in the Planner before selecting sections.')
@@ -54,6 +63,7 @@ def create_assistant_graph(repository, advisor, web_agent, *, action_model, sect
                     raise ValueError('Refresh your Planner: the term mapping disagrees with the starting term.')
                 if not valid_slot(slot, ctx):
                     raise ValueError('Extend your Planner to include that term before selecting sections.')
+                # Course Action turns an add of a course planned elsewhere into a verified move.
                 step = ActionIntent(kind='add_course_to_plan', course_query=course['code'],
                                     destination={'kind': 'numbered_semester', 'number': slot})
                 return {'pending_action': None, 'steps': [{**step.execution_step(), 'code_built_plan': True}],
@@ -91,6 +101,10 @@ def create_assistant_graph(repository, advisor, web_agent, *, action_model, sect
         if not valid:
             return {'error': 'Browser postconditions did not match; outcome is unconfirmed.', 'reply': 'The reported change could not be verified. Refresh your plan before continuing.', 'pending_action': None}
         text = 'The course swap/replacement was applied and verified.' if action['kind'] == 'apply_plan_changes' else 'The weekly section selection was applied and verified.'
+        moved = next((o for o in state.get('outcomes', []) if o.get('kind') == 'move_course_in_plan' and o['status'] == 'succeeded'), None)
+        if moved:
+            text = (f"Moved {moved['course_code']} from {Progress.term_label(moved['previous_semester_slot'], after)} "
+                    f"to {Progress.term_label(moved['semester_slot'], after)}. {text}")
         return {'reply': text, 'app_context': after, 'pending_action': None,
                 'outcomes': [*state.get('outcomes', []), {'action_id': action['action_id'], 'status': 'succeeded'}]}
 
@@ -102,7 +116,7 @@ def create_assistant_graph(repository, advisor, web_agent, *, action_model, sect
 
     def after_course_action(state):
         if state['kimi_decision'].get('section_numbers') and any(
-            outcome.get('kind') == 'add_course_to_plan' and outcome['status'] == 'succeeded'
+            outcome.get('kind') in ('add_course_to_plan', 'move_course_in_plan') and outcome['status'] == 'succeeded'
             for outcome in state.get('outcomes', [])
         ) and not state.get('error'):
             return 'prepare'

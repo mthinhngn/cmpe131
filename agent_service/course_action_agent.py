@@ -46,6 +46,8 @@ def partial_failure_reply(state, reason):
         where = f"{term['season'].title()} {term['year']}" if term else slot_label(outcome.get('semester_slot'))
         kind = outcome['kind']
         suffix = 'as completed' if kind == 'mark_course_completed' else f'from {where}' if kind == 'remove_course_from_plan' else f'to {where}'
+        if kind == 'move_course_in_plan':
+            suffix += f" (moved from {slot_label(outcome['previous_semester_slot'])})"
         groups.setdefault(suffix, []).append(outcome['course_code'])
     lines = [f"Saved {' and '.join(codes)} {where}." for where, codes in groups.items()]
     succeeded = {o['course_code'] for o in saved}
@@ -56,7 +58,8 @@ def partial_failure_reply(state, reason):
         lines.append(f'Could not select the requested sections: {reason}')
     else:
         lines.append(reason)
-    lines.append('Nothing else changed.')
+    if 'outcome is unconfirmed' not in reason:
+        lines.append('Nothing else changed.')
     return ' '.join(lines)
 
 
@@ -85,6 +88,10 @@ def create_course_action_agent(repository, model, web_agent, checkpointer=None, 
         if cache and cache["as_of"] <= now <= cache["valid_until"]:
             return cache, event(state, "course_action.calendar_cache", "Reused verified calendar within its teaching period.")
         return run_lookup(state, "calendar")
+
+    def passed(term):
+        now = today()
+        return term.index < parse_term(term_context(now)['current_term_id'] or f'summer-{now.year}').index
 
     def resolve_destination(state):
         step, context = state["steps"][state["action_index"]], state["app_context"]
@@ -138,17 +145,27 @@ def create_course_action_agent(repository, model, web_agent, checkpointer=None, 
         if needs_start and not context.get("starting_term"):
             return ask_profile()
         if term:
-            if step['kind'] == 'add_course_to_plan' and step.get('code_built_plan'):
-                now = today()
-                current = parse_term(term_context(now)['current_term_id'] or f'summer-{now.year}')
-                if term.index < current.index:
-                    return {**updates, 'reply': 'That term has already passed. Ask me to mark the course completed instead. Past semesters are filled in by uploading your transcript PDF on the Account page.', 'decision': 'respond'}
             calculated = semester_slot(context.get("starting_term"), term)
             if slot is not None and slot != calculated:
                 return {**updates, "reply": "The explicit term and numbered semester disagree with your saved starting term. Please clarify.", "decision": "respond"}
             slot = calculated
         elif slot is not None and context.get("starting_term") and step["kind"] in {"add_course_to_plan", "move_course_in_plan"}:
             term = slot_term(context["starting_term"], slot)
+        if step["kind"] == "add_course_to_plan" and not step.get("grouped") and term and passed(term):
+            label = f"{term.season.title()} {term.year}"
+            reply = f"{label} has already passed. Past semesters are filled in by uploading your transcript PDF on the Account page."
+            if step.get("code_built_plan"):
+                return {**updates, "reply": reply + " Ask me to mark the course completed instead.", "decision": "respond"}
+            if "mark_course_completed" not in context.get("capabilities", []):
+                return {**updates, "reply": reply + " This browser cannot mark courses completed.", "decision": "respond"}
+            question = f"Mark {course['code']} completed? Reply yes to save."
+            if state["action_index"] + 1 < len(state["steps"]) and not state["outcomes"]:
+                reply += " The remaining changes were not attempted."
+            return {**updates, "reply": f"{reply} {question}", "decision": "respond",
+                    "pending_clarification": {"kind": "open_request", "program_id": context["program_id"],
+                                              "asked_by": "code", "missing": "confirmation", "question": question,
+                                              "draft": {"steps": [{"kind": "mark_course_completed", "course_query": course["code"]}]},
+                                              "code_plan": True}}
         if type(slot) is int and not valid_slot(slot, context):
             return {**updates, "reply": "That term is outside your existing numbered planner range. Extend the planner or correct the starting term first.", "decision": "respond"}
         if term and context.get("starting_term"):
@@ -173,6 +190,13 @@ def create_course_action_agent(repository, model, web_agent, checkpointer=None, 
             if step.get("source_semester_slot") is not None and step["source_semester_slot"] != source_slot:
                 return {**updates, "reply": "The source term and source semester number disagree. No change was made.", "decision": "respond"}
             updates["resolved_source_slot"] = source_slot
+        planned = next((p for p in context["plan"] if p["course_id"] == course["course_id"]), None)
+        if (step["kind"] == "add_course_to_plan" and not step.get("grouped") and planned and planned["semester_slot"] != slot
+                and term
+                and not any(o.get("course_id") == course["course_id"] and o["status"] == "succeeded" and o["kind"] in PLAN_ACTIONS
+                            for o in state["outcomes"])):
+            # The student named the course and the term, so an add moves a course planned elsewhere, but never one this request just placed.
+            updates["steps"] = [{**s, "kind": "move_course_in_plan"} if i == state["action_index"] else s for i, s in enumerate(state["steps"])]
         return {**updates, "resolved_slot": slot, "target_term": term.model_dump() if term else None, "events": event({"events": updates["events"]}, "course_action.resolve_destination", f"Resolved {slot_label(slot)}" if slot is not None else "No destination required.")}
 
     def monitored(state):
@@ -503,6 +527,8 @@ def create_course_action_agent(repository, model, web_agent, checkpointer=None, 
         finished = bool(groups) and state["action_index"] >= len(state["steps"])
         if state["error"]:
             blocks.append(state["error"])
+            if (state.get("kimi_decision") or {}).get("section_numbers"):
+                blocks.append(f'The planner change for {state["steps"][0]["course_query"]} was not confirmed, and no section was selected. Check your Planner before trying again.')
             if state["action_index"] < len(state["steps"]):
                 blocks.append("Remaining actions were not attempted.")
         elif state["reply"] and not finished:

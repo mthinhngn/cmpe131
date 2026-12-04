@@ -243,13 +243,12 @@ def course_facts_answer(e, *, include_catalog=True):
     from .verifier import compose, readable_date
     data = e['data']
     code = data['code']
-    scope = f"the {data['catalog_year']} SJSU catalog"
-    record = {
+    scope = f"the {data.get('catalog_year')} SJSU catalog"
+    texts = [{
         'found': f'{code} is listed in {scope}.',
         'pending': f'Course Radar has an imported course entry for {code}. Its listing in {scope} is unverified.',
-        'not_in_saved_catalog': f"The saved {data['catalog_year']} SJSU catalog has no record for {code}.",
-    }[data['catalog_record']]
-    texts = [record] if include_catalog else []
+        'not_in_saved_catalog': f"The saved {data.get('catalog_year')} SJSU catalog has no record for {code}.",
+    }[data['catalog_record']]] if include_catalog else []
     if data.get('term'):
         term = _term_label(data['term'])
         count = data.get('active_sections')

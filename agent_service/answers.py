@@ -18,6 +18,8 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from .catalog import database_url
 from .professor_ratings import rating_summary
+from .program_requirements import _degree_name, _program_names
+from .requirement_answer import COURSE, _code, _codes_in
 from .requirement_query import question_terms, term_context
 from collections import Counter
 
@@ -29,6 +31,14 @@ from .interpretation import StudentActionIntent
 AnswerType = Literal['requirement_list', 'recommend_from_list', 'course_counts', 'course_offered', 'section_pick',
                      'degree_progress', 'remaining_recommendations', 'next_courses', 'build_plan', 'course_navigation', 'other']
 LIST_LIMIT = 30
+# An external account operation must not become a Course Radar action.
+SJSU_ACCOUNT = re.compile(
+    r"\b(?:log|sign)(?:ging|ning)?[\s-]?(?:me\s+)?in(?:to)?\b[^.?!]*\b(?:sjsu|mysjsu|people\s?soft)\b"
+    r"|\b(?:enroll?|register|drop|pay)\b(?:(?!\bplan)[^.?!])*\b(?:mysjsu|people\s?soft|"
+    r"(?:with|through|via|at|on|in|to)\s+(?:my\s+)?sjsu\b(?!\s+(?:plan|schedule)))\b"
+    r"|\bpay\b[^.?!]*\bsjsu(?:'s)?\s+(?:tuition|fees?)\b", re.I)
+# Major names include ordinary words ("just", "history"), so a name alone does not show a major is meant.
+MAJOR_WORD = re.compile(r'\b(?:majors?|majoring|degree|program|students|concentration|B\.?[SA]\b(?!\s*\d))', re.I)
 
 
 class ConfirmReply(BaseModel):
@@ -133,11 +143,14 @@ PROMPT += ('\nFor named course changes, fill course_changes with every named cou
 PROMPT += ('\nThe latest message defines the current request. Earlier finished course_changes are never a draft '
            'to extend: for a new named-course request, include only its courses and terms. Use history only to '
            'resolve actual references; do not repeat earlier actions or their destinations.')
+PROMPT += ('\nA request to log in to, enroll, register, drop or pay in MySJSU or with SJSU is type=other with action=false '
+           'and empty course_changes, because Course Radar cannot act in SJSU systems.')
 
 
 class Answers:
-    def __init__(self, judge, ratings=None, today=date.today, connect=None, ttl=600, progress=None, confirm_judge=None):
+    def __init__(self, judge, ratings=None, today=date.today, connect=None, ttl=600, progress=None, confirm_judge=None, requirements=None):
         self.judge, self.ratings, self.today, self.progress = judge, ratings, today, progress
+        self.requirements = requirements
         self.confirm_judge = confirm_judge
         if progress is not None and progress.designations_of is None:
             progress.designations_of = self.designations_of
@@ -166,7 +179,8 @@ class Answers:
         lines = [f"{key}: {r['name']}" + (f" (also: {', '.join(r['aliases'][:6])})" if r['aliases'] else '')
                  for key, r in menu.items()]
         timing = {k: v for k, v in term_context(self.today()).items() if not k.endswith('_id')}
-        payload = {'message': message, 'recent': recent[-4:], 'previous_form': previous, 'timing': timing}
+        shown = {k: v for k, v in previous.items() if k != 'term_defaulted'} if previous else previous
+        payload = {'message': message, 'recent': recent[-4:], 'previous_form': shown, 'timing': timing}
         messages = [SystemMessage(content=PROMPT + '\n\nRequirement menu:\n' + '\n'.join(lines)),
                     HumanMessage(content=json.dumps(payload, ensure_ascii=False))]
         try:
@@ -182,7 +196,50 @@ class Answers:
         if form.type == 'remaining_recommendations' and form.remaining_scope == 'selected' and not known:
             # An invalid selection is not evidence that the student's open requirements are covered.
             form = form.model_copy(update={'remaining_scope': 'all'})
+        if form.type == 'section_pick' and form.section_numbers:
+            form = form.model_copy(update={'section_numbers': self.said_sections(form, message, previous)})
         return form.model_copy(update={'requirements': list(dict.fromkeys(known))}), menu
+
+    def known_codes(self):
+        tables = self.tables()
+        return {_code(c) for c in tables.titles} | {_code(e['courseCode']) for rows in tables.sections.values() for e in rows}
+
+    def said_sections(self, form, message, previous):
+        """The form model can invent a section ("01"): keep only what the student typed or the previous form held."""
+        def number(value):
+            return str(value).strip().upper().lstrip('0')
+
+        # "CMPE 1" and "Semester 1" are not section 01.
+        known = self.known_codes()
+        text = COURSE.sub(lambda m: ' ' if _code(m[0]) in known else m[0], message.upper())
+        said = {number(t) for t in re.findall(r'[A-Z0-9]+', re.sub(r'\bSEMESTER\s+\d+', ' ', text))}
+        if previous and previous.get('type') == 'section_pick' and (
+                not form.course or self.course_code(form.course) == self.course_code(previous.get('course'))):
+            said |= {number(n) for n in previous.get('section_numbers') or []}
+        return [n for n in form.section_numbers if number(n) in said]
+
+    def said_terms(self, message):
+        """The terms the student's own words name; the form model can fill in one they never said."""
+        return question_terms(message, self.today()) | ({self.term(AnswerForm(type='section_pick'), message)} - {None})
+
+    def section_destination_terms(self, message):
+        move = re.search(r'\bfrom\b(.+?)\bto\b(.+)', message, re.I | re.S)
+        if move and self.said_terms(move[1]):
+            if destinations := self.said_terms(move[2]):
+                return destinations
+        return self.said_terms(message)
+
+    def term_named(self, term, course, message, previous):
+        """Whether the student named this term now, or in the section request they are continuing."""
+        said = self.section_destination_terms(message)
+        if said or not (previous and previous.get('type') == 'section_pick' and previous.get('term')):
+            return term in said
+        code = self.course_code(course)
+        mentioned = _codes_in(message) & self.known_codes()
+        return (not previous.get('term_defaulted')
+                and code and code == self.course_code(previous.get('course'))
+                and (not mentioned or mentioned == {_code(code)})
+                and self.term(AnswerForm(type='section_pick', term=previous['term']), '') == term)
 
     def confirm_reply(self, message, question):
         """'yes', 'no' or 'other' for a reply to a pending confirmation question; None when it cannot be classified."""
@@ -201,8 +258,12 @@ class Answers:
         program = context.get('program_id') or ''
         form, menu = self.fill(message, recent, previous, program)
         events = [{'node': 'answer.form', 'detail': json.dumps(form.model_dump(exclude_defaults=True))}]
+        # Declined questions still report the form, so Run details show why the general advisor answered.
+        declined = {'declined': True, 'events': events + [{'node': 'answer.route', 'detail': 'general advisor'}]}
         if form.type == 'other' and not form.action:
-            return {'declined': True, 'events': events + [{'node': 'answer.route', 'detail': 'general advisor'}]}
+            return declined
+        if form.action and SJSU_ACCOUNT.search(message):
+            return declined
         if form.type == 'course_navigation':
             step = StudentActionIntent(kind='open_course', course_query=form.course or 'selected')
             form = form.model_copy(update={'type': 'other', 'action': True, 'course_changes': [step]})
@@ -216,8 +277,13 @@ class Answers:
         if not self.tables().requirements and form.type not in ('build_plan', 'section_pick'):
             # Plan construction needs the roadmap, even when requirement lists are not imported yet.
             return {'declined': True, 'events': events + [{'node': 'answer.route', 'detail': 'requirement tables empty; general advisor'}]}
-        # Declined questions still report the form, so Run details show why the general advisor answered.
-        declined = {'declined': True, 'events': events + [{'node': 'answer.route', 'detail': 'general advisor'}]}
+        if not form.action and form.type in ('course_counts', 'course_offered', 'section_pick', 'recommend_from_list') and (
+                len(_codes_in(message) & self.known_codes()) > 1):
+            # These templates answer one course.
+            return declined
+        if not form.action and form.type in ('course_counts', 'requirement_list', 'recommend_from_list') and self.other_major(message, program):
+            # The menu holds only the selected major's lists.
+            return declined
         if form.type == 'other' or (form.action and form.type not in ('build_plan', 'section_pick', 'requirement_list', 'recommend_from_list')):
             # Plan and schedule changes go to the advisor, which proposes actions for the student to confirm.
             return declined
@@ -237,8 +303,16 @@ class Answers:
         if form.type in ('degree_progress', 'remaining_recommendations', 'next_courses', 'build_plan') and not (self.progress and program):
             return declined
         if form.type == 'build_plan':
-            from .plan_builder import build_plan
+            from .plan_builder import build_plan, planner_start
+            from .web_contracts import slot_term
             result = build_plan(self.progress, self.tables().sections, context, form, self.today())
+            opening = result.get('pending_clarification')
+            if opening:
+                start = planner_start(context)
+                # Confirm the dates shown in the proposal, even if the planner's starting term changes.
+                for step in opening['draft']['steps']:
+                    term = slot_term(start, step['destination']['number'])
+                    step['destination'] = {'kind': 'calendar_term', **term.model_dump()}
             events.append({'node': 'answer.lookup', 'detail': form.type})
             return {**result, 'form': form.model_dump(), 'events': events}
         if form.type == 'section_pick':
@@ -250,11 +324,22 @@ class Answers:
                 terms = [t for t in terms if not t.startswith(('winter', 'summer'))] or terms
                 if terms:
                     form = form.model_copy(update={'term': self.term_label(terms[-1])})
+        saved_form, named = form.model_dump(), False
+        if form.type == 'section_pick' and form.term:
+            named = self.term_named(self.term(form, ''), form.course, message, previous)
+            if not named:
+                # A later "add section 01" must not treat a default term as one the student chose.
+                saved_form['term_defaulted'] = True
         if form.action:
-            result = (self.select_sections(form, context) if form.type == 'section_pick'
-                      else self.find_and_add(form, menu, context))
+            if form.type == 'section_pick':
+                if not named and self.section_destination_terms(message):
+                    result = {'reply': 'Which destination term should I use to select the sections?'}
+                else:
+                    result = self.select_sections(form, context, named)
+            else:
+                result = self.find_and_add(form, menu, context)
             events.append({'node': 'answer.lookup', 'detail': form.type})
-            return {**result, 'form': form.model_dump(), 'events': events}
+            return {**result, 'form': saved_form, 'events': events}
         handler = {'requirement_list': self.requirement_list, 'recommend_from_list': self.requirement_list,
                    'course_counts': self.course_counts, 'course_offered': self.course_offered,
                    'section_pick': self.section_pick, 'degree_progress': self.degree_progress,
@@ -262,10 +347,33 @@ class Answers:
                    'next_courses': self.next_courses}[form.type]
         reply = handler(form, menu, message, program, preferences or {}, context)
         events.append({'node': 'answer.lookup', 'detail': form.type})
-        saved_form = form.model_dump()
         if form.type in ('degree_progress', 'remaining_recommendations'):
             saved_form['open_requirements'] = self.open_requirements(self.progress.summarize(context))
         return {'reply': reply, 'form': saved_form, 'events': events}
+
+    def other_major(self, message, program):
+        """Whether the message names a major besides the selected one, by the advisor's own (cached) name matching."""
+        def title_pattern(title):
+            return r'\b' + r'[\s-]+'.join(map(re.escape, title.split('-'))) + r'\b'
+
+        try:
+            programs = self.requirements.programs()
+            own = next((p for p in programs if p['slug'] == program), None)
+            own_name = _degree_name(own['title'])[0] if own else None
+            full_title = any(p['slug'] != program and name != own_name and '-' in name
+                             and re.search(title_pattern(name), message, re.I)
+                             for p in programs if (name := _degree_name(p['title'])[0]))
+            scoped = re.sub(r'\b(?:my|our|selected|current|this)\s+(?:major|degree|program)\b', '', message, flags=re.I)
+            if not full_title and not MAJOR_WORD.search(scoped):
+                return False
+            if own:
+                # Naming their own major too must not hide the other one.
+                for alias in sorted(_program_names(own), key=len, reverse=True):
+                    message = re.sub(title_pattern(alias), '-', message, flags=re.I)
+            named, ambiguous = self.requirements.named_matches(message)
+        except Exception:
+            return False
+        return full_title or bool(named and named != program) or bool(ambiguous and (not own or own['title'] not in ambiguous))
 
     def confirmation(self, context, question, draft, **flags):
         return {'reply': question, 'pending_clarification': {
@@ -274,6 +382,7 @@ class Answers:
 
     def propose_courses(self, changes, context):
         """Past-term adds become completion proposals before any numbered-slot validation."""
+        from .degree_progress import Progress
         from .plan_builder import planner_start
         from .web_contracts import slot_term
         if not changes or any(s.kind != 'add_course_to_plan' or s.conditions for s in changes):
@@ -316,7 +425,10 @@ class Answers:
                 completed.append(code)
                 steps.append(dict(kind='mark_course_completed', course_query=code))
             else:
-                additions.append(f'Add {code} to {self.term_label(term.id)}')
+                label = self.term_label(term.id)
+                planned = next((p for p in context.get('plan') or [] if p['course_id'] == cid), None)
+                where = Progress.term_label(planned['semester_slot'], context) if planned else label
+                additions.append(f'Add {code} to {label}' if where == label else f'Move {code} from {where} to {label}')
                 steps.append(step.model_copy(update={'course_query': code}).model_dump())
         if completed and 'mark_course_completed' not in context.get('capabilities', []):
             return {'reply': 'What-if Major is read-only. Exit What-if before making changes.'}
@@ -370,7 +482,7 @@ class Answers:
         question = f"Add {best['code']} to {self.term_label(term)}? Reply yes to save."
         result = self.confirmation(context, question, {'steps': [
             {'kind': 'add_course_to_plan', 'course_query': best['code'],
-             'destination': {'kind': 'numbered_semester', 'number': slot}}]}, code_plan=True)
+             'destination': {'kind': 'calendar_term', **parse_term(term).model_dump()}}]}, code_plan=True)
         pick = form.model_copy(update={'type': 'recommend_from_list'})
         options = (self.term_list(pick, form.requirements, label, term, courses) if published else
                    self.catalog_list(pick, [], menu, label, courses=courses[:4]) + '\n\n' +
@@ -378,9 +490,13 @@ class Answers:
         result['reply'] = options + '\n\n' + question
         return result
 
-    def select_sections(self, form, context):
+    def section_placement(self, course_ids, context):
         from .degree_progress import Progress
 
+        planned = next((p for p in context.get('plan', []) if len(course_ids) == 1 and p['course_id'] == course_ids[0]), None)
+        return {'slot': planned['semester_slot'], 'label': Progress.term_label(planned['semester_slot'], context)} if planned else None
+
+    def select_sections(self, form, context, named=False):
         if 'set_course_sections' not in context.get('capabilities', []):
             return {'reply': 'This browser cannot save section selections. No courses or sections were changed.'}
         code, term = self.course_code(form.course), self.term(form, '')
@@ -389,6 +505,12 @@ class Answers:
         course_ids = self.matching_course_ids(code, context)
         if any(cid in context.get('completed_course_ids', []) for cid in course_ids):
             return {'reply': f"{code} is already marked completed, so I won't add it or select a section."}
+        source = self.section_placement(course_ids, context)
+        label = self.term_label(term)
+        where = source['label'] if source else None
+        moving = bool(where and where != label)
+        if moving and not named:
+            return {'reply': 'The course is planned in another term. Ask to move it before selecting these sections.'}
         if term not in self.tables().sections:
             return {'reply': self.term_missing(term)}
         rows = self.sections_of(code, term)
@@ -410,17 +532,14 @@ class Answers:
             return {'reply': text + (' Open sections:\n\n' + self.section_table(open_rows) if open_rows else ' No open sections are listed for those components.')}
         details = [f"section {r['sectionNumber']} (#{r['classNumber']}, {meetings(r.get('days'), r.get('times'))}, "
                    + (', '.join(r.get('instructors') or []) or r.get('instructorText') or 'Staff') + ')' for r in chosen]
-        label = self.term_label(term)
-        planned = len(course_ids) == 1 and any(
-            p['course_id'] == course_ids[0] and Progress.term_label(p['semester_slot'], context) == label
-            for p in context.get('plan', [])
-        )
         sections = ' and '.join(details)
-        question = (f'Select {sections} for {code} in {label}?' if planned
+        question = (f'Select {sections} for {code} in {label}?' if where == label
+                    else f'Move {code} from {where} to {label} and select {sections}?' if moving
                     else f'Add {code} to {label} and select {sections}?')
         question += ' Reply yes to save.'
         return self.confirmation(context, question, {'query': code, 'section_term': term,
-                                 'section_numbers': [r['classNumber'] for r in chosen]}, code_sections=True)
+                                 'section_numbers': [r['classNumber'] for r in chosen]},
+                                 code_sections=True, **({'move_from': source} if moving else {}))
 
     # ---------- helpers ----------
     def term(self, form, message):

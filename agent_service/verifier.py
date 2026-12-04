@@ -6,6 +6,8 @@ from datetime import datetime
 from typing import Literal
 from urllib.parse import quote, urlencode, urlsplit
 from .evidence import citations_for
+from .interpretation import ActionIntent
+from .requirement_answer import COURSE, _code
 from pydantic import BaseModel, Field, ValidationError
 from langchain_core.messages import SystemMessage, HumanMessage
 
@@ -319,6 +321,16 @@ class ActionAuthorization(BaseModel):
     reason: str = Field(description='Brief explanation of intent classification and any mismatch.')
 
 
+def _confirmation_steps(proposal):
+    steps = []
+    for raw in proposal.get('steps', []):
+        step = ActionIntent.model_validate(raw)
+        query = ' '.join(step.course_query.upper().split())
+        steps.append({**step.model_dump(exclude={'conditions'}),
+                      'course_query': _code(query) if COURSE.fullmatch(query) else query})
+    return steps
+
+
 def verify_action_request(message, decision, judge, *, history=(), context=None, today=None, calendar=None, pending_clarification=None):
     """Check meaning rather than re-parsing the user's wording with a sentence grammar."""
     if judge is None:
@@ -339,6 +351,7 @@ Then check matches against the ENTIRE requested operation, including negation, c
 4. Course detail navigation: group=none with an open_course step and its course_query. Navigation needs no semester or destination and makes no plan changes.
 Use today and verified current/next terms for relative wording. This/current semester matches relative_term current or the supplied current calendar term; next semester matches relative_term next or the supplied next calendar term. A past calendar term never matches next semester. Named terms and numbered semesters preserve the user's explicit target.
 Preserve course-pair order and all conditions. Set matches=false for any extra, missing or changed operation, and explain the specific mismatch and correct proposal form briefly. Do not demand another confirmation of an already clear command.
+When pending_clarification lists conditions and the latest message agrees to its question without changing anything, those conditions are resolved for a proposal that matches its draft.
 """),
             HumanMessage(content=json.dumps({'latest_user_message': message, 'conversation': list(history),
                                              'planning_context': context or {},
@@ -347,10 +360,20 @@ Preserve course-pair order and all conditions. Set matches=false for any extra, 
                                              'proposed_actions': decision}, ensure_ascii=False, default=str)),
         ])
         authorization = ActionAuthorization.model_validate(result)
+        if (pending_clarification or {}).get('conditions'):
+            draft = _confirmation_steps(pending_clarification.get('draft') or {})
+            if (not draft or decision.get('group', 'none') != 'none' or decision.get('section_numbers')
+                    or _confirmation_steps(decision) != draft):
+                return Verdict(verdict='revise', issues=[{'claim': message, 'problem':
+                    'The proposal does not match the change the student was asked to confirm.'}]).model_dump()
         if authorization.intent == 'change' and authorization.matches and not authorization.unresolved_conditions:
             return Verdict(verdict='pass').model_dump()
-        return Verdict(verdict='revise', issues=[{'claim': message, 'problem': authorization.reason +
+        verdict = Verdict(verdict='revise', issues=[{'claim': message, 'problem': authorization.reason +
                         (' Unresolved conditions: ' + '; '.join(authorization.unresolved_conditions) if authorization.unresolved_conditions else '')}]).model_dump()
+        if authorization.intent == 'change' and authorization.matches:
+            # Only the conditions block this change, so the caller can ask the student.
+            verdict['unresolved_conditions'] = authorization.unresolved_conditions
+        return verdict
     except Exception as exc:
         logging.getLogger('course-radar-agent').warning('Intent verification unavailable (%s); no provider payload logged.', type(exc).__name__)
         return Verdict(verdict='fail', issues=[{'claim': message, 'problem': 'Intent verification is unavailable.'}]).model_dump()

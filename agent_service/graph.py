@@ -55,7 +55,8 @@ def build_advisor(model, small, availability, web, *, catalog=None, transcript=N
         from .degree_progress import Progress
         advisor.answers = Answers(small.with_structured_output(AnswerForm, method='function_calling'), ratings=ratings, today=today,
                                   progress=Progress(repository=getattr(availability, 'repository', None)),
-                                  confirm_judge=small.with_structured_output(ConfirmReply, method='function_calling'))
+                                  confirm_judge=small.with_structured_output(ConfirmReply, method='function_calling'),
+                                  requirements=getattr(availability, 'requirements', None))
     return advisor
 
 

@@ -103,7 +103,7 @@ def prepare_group(repository, model, web_agent, decision, context, today=None):
     actions = []
     for step in steps:
         state = request_state('', context)
-        state['steps'] = [step]
+        state['steps'] = [{**step, 'grouped': True}]  # A replacement's add never becomes a move.
         graph = create_course_action_agent(repository, model, web_agent, **({'today': today} if today else {}))
         # Preflight must not inherit the parent's LangGraph interrupt scratchpad:
         # otherwise its first single-course interrupt escapes as a live action.
