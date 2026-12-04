@@ -1,0 +1,214 @@
+{
+ "calls": {
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 172\\\" OR \\\"CMPE172\\\" OR \\\"CMPE 187\\\" OR \\\"CMPE187\\\") reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-cmpe-172",
+     "title": "Synthetic SJSU page about CMPE 172",
+     "content": "Synthetic example. SJSU CMPE 172: lectures, homework and exams follow the course outline."
+    },
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-cmpe-187",
+     "title": "Synthetic SJSU page about CMPE 187",
+     "content": "Synthetic example. SJSU CMPE 187: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 172\\\" OR \\\"CMPE172\\\" OR \\\"CMPE 187\\\" OR \\\"CMPE187\\\") reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-cmpe-172",
+     "title": "Synthetic post about CMPE 172",
+     "content": "Synthetic example. At SJSU, CMPE 172 had regular assignments, exams and a moderate workload."
+    },
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-cmpe-187",
+     "title": "Synthetic post about CMPE 187",
+     "content": "Synthetic example. At SJSU, CMPE 187 had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 172\\\" OR \\\"CMPE172\\\" OR \\\"CMPE 187\\\" OR \\\"CMPE187\\\") reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-cmpe-172",
+     "title": "Synthetic post about CMPE 172",
+     "content": "Synthetic example. At SJSU, students in CMPE 172 described weekly work and group assignments."
+    },
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-cmpe-187",
+     "title": "Synthetic post about CMPE 187",
+     "content": "Synthetic example. At SJSU, students in CMPE 187 described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 172\\\" OR \\\"CMPE172\\\") reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-cmpe-172",
+     "title": "Synthetic SJSU page about CMPE 172",
+     "content": "Synthetic example. SJSU CMPE 172: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 172\\\" OR \\\"CMPE172\\\") reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-cmpe-172",
+     "title": "Synthetic post about CMPE 172",
+     "content": "Synthetic example. At SJSU, CMPE 172 had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 172\\\" OR \\\"CMPE172\\\") reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-cmpe-172",
+     "title": "Synthetic post about CMPE 172",
+     "content": "Synthetic example. At SJSU, students in CMPE 172 described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 187\\\" OR \\\"CMPE187\\\" OR \\\"CMPE 172\\\" OR \\\"CMPE172\\\") reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-cmpe-187",
+     "title": "Synthetic SJSU page about CMPE 187",
+     "content": "Synthetic example. SJSU CMPE 187: lectures, homework and exams follow the course outline."
+    },
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-cmpe-172",
+     "title": "Synthetic SJSU page about CMPE 172",
+     "content": "Synthetic example. SJSU CMPE 172: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 187\\\" OR \\\"CMPE187\\\" OR \\\"CMPE 172\\\" OR \\\"CMPE172\\\") reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-cmpe-187",
+     "title": "Synthetic post about CMPE 187",
+     "content": "Synthetic example. At SJSU, CMPE 187 had regular assignments, exams and a moderate workload."
+    },
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-cmpe-172",
+     "title": "Synthetic post about CMPE 172",
+     "content": "Synthetic example. At SJSU, CMPE 172 had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 187\\\" OR \\\"CMPE187\\\" OR \\\"CMPE 172\\\" OR \\\"CMPE172\\\") reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-cmpe-187",
+     "title": "Synthetic post about CMPE 187",
+     "content": "Synthetic example. At SJSU, students in CMPE 187 described weekly work and group assignments."
+    },
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-cmpe-172",
+     "title": "Synthetic post about CMPE 172",
+     "content": "Synthetic example. At SJSU, students in CMPE 172 described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 187\\\" OR \\\"CMPE187\\\") reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-cmpe-187",
+     "title": "Synthetic SJSU page about CMPE 187",
+     "content": "Synthetic example. SJSU CMPE 187: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 187\\\" OR \\\"CMPE187\\\") reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-cmpe-187",
+     "title": "Synthetic post about CMPE 187",
+     "content": "Synthetic example. At SJSU, CMPE 187 had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 187\\\" OR \\\"CMPE187\\\") reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-cmpe-187",
+     "title": "Synthetic post about CMPE 187",
+     "content": "Synthetic example. At SJSU, students in CMPE 187 described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CMPE 172 Gopinath Vinodh teaching workload reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-cmpe-172",
+     "title": "Synthetic SJSU page about CMPE 172",
+     "content": "Synthetic example. SJSU CMPE 172: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CMPE 172 Gopinath Vinodh teaching workload reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-cmpe-172",
+     "title": "Synthetic post about CMPE 172",
+     "content": "Synthetic example. At SJSU, CMPE 172 had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CMPE 172 Gopinath Vinodh teaching workload reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-cmpe-172",
+     "title": "Synthetic post about CMPE 172",
+     "content": "Synthetic example. At SJSU, students in CMPE 172 described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CMPE 172 course description topics site:sjsu.edu\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.sjsu.edu/synthetic-eval-cmpe-172",
+     "title": "Synthetic SJSU course page: CMPE 172",
+     "content": "Synthetic example. CMPE 172 introduces its subject, practices its main methods and ends with a project."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CMPE 187 Radhika Agarwal teaching workload reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-cmpe-187",
+     "title": "Synthetic SJSU page about CMPE 187",
+     "content": "Synthetic example. SJSU CMPE 187: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CMPE 187 Radhika Agarwal teaching workload reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-cmpe-187",
+     "title": "Synthetic post about CMPE 187",
+     "content": "Synthetic example. At SJSU, CMPE 187 had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CMPE 187 Radhika Agarwal teaching workload reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-cmpe-187",
+     "title": "Synthetic post about CMPE 187",
+     "content": "Synthetic example. At SJSU, students in CMPE 187 described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CMPE 187 course description topics site:sjsu.edu\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.sjsu.edu/synthetic-eval-cmpe-187",
+     "title": "Synthetic SJSU course page: CMPE 187",
+     "content": "Synthetic example. CMPE 187 introduces its subject, practices its main methods and ends with a project."
+    }
+   ]
+  }
+ }
+}

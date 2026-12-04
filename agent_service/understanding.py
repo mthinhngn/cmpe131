@@ -1,5 +1,6 @@
 """Model interpretation shared by the advisor prompt and evidence checks."""
 import json
+import logging
 from typing import Literal
 from pydantic import BaseModel, Field
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -71,5 +72,6 @@ def understand(message: str, recent: list[dict], open_request: dict | None, judg
         if open_request is None:
             parsed.reply_to_open = 'none'
         return parsed
-    except Exception:
+    except Exception as exc:
+        logging.getLogger('course-radar-agent').warning('Classifier unavailable (%s).', type(exc).__name__)
         return None

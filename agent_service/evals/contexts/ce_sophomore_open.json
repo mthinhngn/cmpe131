@@ -1,0 +1,73 @@
+{
+  "capabilities": [
+    "apply_plan_changes",
+    "set_course_sections",
+    "mark_course_completed"
+  ],
+  "selected_sections": {},
+  "program_id": "computer-engineering",
+  "page": "/planner",
+  "selected_course_id": null,
+  "completed_course_ids": [
+    "ce-cmpe30",
+    "ce-cmpe50",
+    "ce-engl1a",
+    "ce-engl1b",
+    "ce-engr10",
+    "ce-math30",
+    "ce-math31",
+    "ce-phys50",
+    "sjsu-comm-20"
+  ],
+  "plan": [
+    {
+      "course_id": "ce-math32",
+      "semester_slot": 3,
+      "status": "in-progress"
+    },
+    {
+      "course_id": "ce-math42",
+      "semester_slot": 3,
+      "status": "in-progress"
+    },
+    {
+      "course_id": "ce-phys51",
+      "semester_slot": 3,
+      "status": "in-progress"
+    },
+    {
+      "course_id": "ce-cmpe70",
+      "semester_slot": 3,
+      "status": "in-progress"
+    },
+    {
+      "course_id": "ce-biol10",
+      "semester_slot": 3,
+      "status": "in-progress"
+    }
+  ],
+  "term_to_slot": {
+    "fall-2025": 1,
+    "spring-2026": 2,
+    "fall-2026": 3,
+    "spring-2027": 4,
+    "fall-2027": 5,
+    "spring-2028": 6,
+    "fall-2028": 7,
+    "spring-2029": 8
+  },
+  "revision": "{\"workspace_revision\": 12, \"fixture\": \"ce_sophomore_open\"}",
+  "semester_count": 8,
+  "semester_slots": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "starting_term": "fall-2025",
+  "named_terms": []
+}

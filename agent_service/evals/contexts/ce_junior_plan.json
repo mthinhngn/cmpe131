@@ -1,0 +1,112 @@
+{
+  "capabilities": [
+    "apply_plan_changes",
+    "set_course_sections",
+    "mark_course_completed"
+  ],
+  "selected_sections": {},
+  "program_id": "computer-engineering",
+  "page": "/planner",
+  "selected_course_id": null,
+  "completed_course_ids": [
+    "ce-biol10",
+    "ce-cmpe30",
+    "ce-cmpe50",
+    "ce-cmpe70",
+    "ce-ee97",
+    "ce-ee98",
+    "ce-engl1a",
+    "ce-engl1b",
+    "ce-engr10",
+    "ce-math30",
+    "ce-math31",
+    "ce-math32",
+    "ce-math33la",
+    "ce-math42",
+    "ce-phys50",
+    "ce-phys51",
+    "sjsu-comm-20",
+    "sjsu-hist-15"
+  ],
+  "plan": [
+    {
+      "course_id": "ce-cmpe125",
+      "semester_slot": 5,
+      "status": "in-progress"
+    },
+    {
+      "course_id": "ce-cmpe126",
+      "semester_slot": 5,
+      "status": "in-progress"
+    },
+    {
+      "course_id": "ce-engr100w",
+      "semester_slot": 5,
+      "status": "in-progress"
+    },
+    {
+      "course_id": "ce-cmpe110",
+      "semester_slot": 6,
+      "status": "planned"
+    },
+    {
+      "course_id": "ce-cmpe127",
+      "semester_slot": 6,
+      "status": "planned"
+    },
+    {
+      "course_id": "ce-cmpe142",
+      "semester_slot": 6,
+      "status": "planned"
+    },
+    {
+      "course_id": "ce-cmpe131",
+      "semester_slot": 7,
+      "status": "planned"
+    },
+    {
+      "course_id": "ce-cmpe140",
+      "semester_slot": 7,
+      "status": "planned"
+    },
+    {
+      "course_id": "ce-cmpe146",
+      "semester_slot": 7,
+      "status": "planned"
+    },
+    {
+      "course_id": "ce-cmpe148",
+      "semester_slot": 8,
+      "status": "planned"
+    },
+    {
+      "course_id": "ce-ise130",
+      "semester_slot": 8,
+      "status": "planned"
+    }
+  ],
+  "term_to_slot": {
+    "fall-2024": 1,
+    "spring-2025": 2,
+    "fall-2025": 3,
+    "spring-2026": 4,
+    "fall-2026": 5,
+    "spring-2027": 6,
+    "fall-2027": 7,
+    "spring-2028": 8
+  },
+  "revision": "{\"workspace_revision\": 12, \"fixture\": \"ce_junior_plan\"}",
+  "semester_count": 8,
+  "semester_slots": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "starting_term": "fall-2024",
+  "named_terms": []
+}

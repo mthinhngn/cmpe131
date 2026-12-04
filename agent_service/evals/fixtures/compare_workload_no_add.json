@@ -1,0 +1,214 @@
+{
+ "calls": {
+  "[\"search\", \"__call__\", [\"SJSU (\\\"AMS 10\\\" OR \\\"AMS10\\\" OR \\\"HIST 15\\\" OR \\\"HIST15\\\") reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-ams-10",
+     "title": "Synthetic SJSU page about AMS 10",
+     "content": "Synthetic example. SJSU AMS 10: lectures, homework and exams follow the course outline."
+    },
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-hist-15",
+     "title": "Synthetic SJSU page about HIST 15",
+     "content": "Synthetic example. SJSU HIST 15: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"AMS 10\\\" OR \\\"AMS10\\\" OR \\\"HIST 15\\\" OR \\\"HIST15\\\") reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-ams-10",
+     "title": "Synthetic post about AMS 10",
+     "content": "Synthetic example. At SJSU, AMS 10 had regular assignments, exams and a moderate workload."
+    },
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-hist-15",
+     "title": "Synthetic post about HIST 15",
+     "content": "Synthetic example. At SJSU, HIST 15 had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"AMS 10\\\" OR \\\"AMS10\\\" OR \\\"HIST 15\\\" OR \\\"HIST15\\\") reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-ams-10",
+     "title": "Synthetic post about AMS 10",
+     "content": "Synthetic example. At SJSU, students in AMS 10 described weekly work and group assignments."
+    },
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-hist-15",
+     "title": "Synthetic post about HIST 15",
+     "content": "Synthetic example. At SJSU, students in HIST 15 described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"AMS 10\\\" OR \\\"AMS10\\\") reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-ams-10",
+     "title": "Synthetic SJSU page about AMS 10",
+     "content": "Synthetic example. SJSU AMS 10: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"AMS 10\\\" OR \\\"AMS10\\\") reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-ams-10",
+     "title": "Synthetic post about AMS 10",
+     "content": "Synthetic example. At SJSU, AMS 10 had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"AMS 10\\\" OR \\\"AMS10\\\") reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-ams-10",
+     "title": "Synthetic post about AMS 10",
+     "content": "Synthetic example. At SJSU, students in AMS 10 described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"HIST 15\\\" OR \\\"HIST15\\\" OR \\\"AMS 10\\\" OR \\\"AMS10\\\") reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-hist-15",
+     "title": "Synthetic SJSU page about HIST 15",
+     "content": "Synthetic example. SJSU HIST 15: lectures, homework and exams follow the course outline."
+    },
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-ams-10",
+     "title": "Synthetic SJSU page about AMS 10",
+     "content": "Synthetic example. SJSU AMS 10: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"HIST 15\\\" OR \\\"HIST15\\\" OR \\\"AMS 10\\\" OR \\\"AMS10\\\") reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-hist-15",
+     "title": "Synthetic post about HIST 15",
+     "content": "Synthetic example. At SJSU, HIST 15 had regular assignments, exams and a moderate workload."
+    },
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-ams-10",
+     "title": "Synthetic post about AMS 10",
+     "content": "Synthetic example. At SJSU, AMS 10 had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"HIST 15\\\" OR \\\"HIST15\\\" OR \\\"AMS 10\\\" OR \\\"AMS10\\\") reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-hist-15",
+     "title": "Synthetic post about HIST 15",
+     "content": "Synthetic example. At SJSU, students in HIST 15 described weekly work and group assignments."
+    },
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-ams-10",
+     "title": "Synthetic post about AMS 10",
+     "content": "Synthetic example. At SJSU, students in AMS 10 described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"HIST 15\\\" OR \\\"HIST15\\\") reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-hist-15",
+     "title": "Synthetic SJSU page about HIST 15",
+     "content": "Synthetic example. SJSU HIST 15: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"HIST 15\\\" OR \\\"HIST15\\\") reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-hist-15",
+     "title": "Synthetic post about HIST 15",
+     "content": "Synthetic example. At SJSU, HIST 15 had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"HIST 15\\\" OR \\\"HIST15\\\") reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-hist-15",
+     "title": "Synthetic post about HIST 15",
+     "content": "Synthetic example. At SJSU, students in HIST 15 described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU AMS 10 Ari Cushner Caitlin Jeffrey Erik Johnson Kim Knight teaching workload reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-ams-10",
+     "title": "Synthetic SJSU page about AMS 10",
+     "content": "Synthetic example. SJSU AMS 10: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU AMS 10 Ari Cushner Caitlin Jeffrey Erik Johnson Kim Knight teaching workload reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-ams-10",
+     "title": "Synthetic post about AMS 10",
+     "content": "Synthetic example. At SJSU, AMS 10 had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU AMS 10 Ari Cushner Caitlin Jeffrey Erik Johnson Kim Knight teaching workload reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-ams-10",
+     "title": "Synthetic post about AMS 10",
+     "content": "Synthetic example. At SJSU, students in AMS 10 described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU AMS 10 course description topics site:sjsu.edu\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.sjsu.edu/synthetic-eval-ams-10",
+     "title": "Synthetic SJSU course page: AMS 10",
+     "content": "Synthetic example. AMS 10 introduces its subject, practices its main methods and ends with a project."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU HIST 15 Ari Cushner Caitlin Jeffrey George Yagi Gregory Tomlinson teaching workload reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-hist-15",
+     "title": "Synthetic SJSU page about HIST 15",
+     "content": "Synthetic example. SJSU HIST 15: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU HIST 15 Ari Cushner Caitlin Jeffrey George Yagi Gregory Tomlinson teaching workload reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-hist-15",
+     "title": "Synthetic post about HIST 15",
+     "content": "Synthetic example. At SJSU, HIST 15 had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU HIST 15 Ari Cushner Caitlin Jeffrey George Yagi Gregory Tomlinson teaching workload reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-hist-15",
+     "title": "Synthetic post about HIST 15",
+     "content": "Synthetic example. At SJSU, students in HIST 15 described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU HIST 15 course description topics site:sjsu.edu\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.sjsu.edu/synthetic-eval-hist-15",
+     "title": "Synthetic SJSU course page: HIST 15",
+     "content": "Synthetic example. HIST 15 introduces its subject, practices its main methods and ends with a project."
+    }
+   ]
+  }
+ }
+}

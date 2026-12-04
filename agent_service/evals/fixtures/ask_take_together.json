@@ -1,0 +1,11 @@
+{
+ "calls": {
+  "[\"transcript\", \"facts\", [\"\", \"Has the student completed CMPE 70, CMPE 126, CMPE 120, CS 146, and CMPE 131 with a C- or better?\"], {}]": {
+   "error": "PermissionError",
+   "args": [
+    "Transcript upload requires a verified account"
+   ],
+   "attrs": {}
+  }
+ }
+}

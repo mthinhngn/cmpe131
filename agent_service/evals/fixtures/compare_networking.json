@@ -1,0 +1,214 @@
+{
+ "calls": {
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 148\\\" OR \\\"CMPE148\\\" OR \\\"CS 158A\\\" OR \\\"CS158A\\\") reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-cmpe-148",
+     "title": "Synthetic SJSU page about CMPE 148",
+     "content": "Synthetic example. SJSU CMPE 148: lectures, homework and exams follow the course outline."
+    },
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-cs-158a",
+     "title": "Synthetic SJSU page about CS 158A",
+     "content": "Synthetic example. SJSU CS 158A: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 148\\\" OR \\\"CMPE148\\\" OR \\\"CS 158A\\\" OR \\\"CS158A\\\") reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-cmpe-148",
+     "title": "Synthetic post about CMPE 148",
+     "content": "Synthetic example. At SJSU, CMPE 148 had regular assignments, exams and a moderate workload."
+    },
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-cs-158a",
+     "title": "Synthetic post about CS 158A",
+     "content": "Synthetic example. At SJSU, CS 158A had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 148\\\" OR \\\"CMPE148\\\" OR \\\"CS 158A\\\" OR \\\"CS158A\\\") reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-cmpe-148",
+     "title": "Synthetic post about CMPE 148",
+     "content": "Synthetic example. At SJSU, students in CMPE 148 described weekly work and group assignments."
+    },
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-cs-158a",
+     "title": "Synthetic post about CS 158A",
+     "content": "Synthetic example. At SJSU, students in CS 158A described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 148\\\" OR \\\"CMPE148\\\") reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-cmpe-148",
+     "title": "Synthetic SJSU page about CMPE 148",
+     "content": "Synthetic example. SJSU CMPE 148: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 148\\\" OR \\\"CMPE148\\\") reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-cmpe-148",
+     "title": "Synthetic post about CMPE 148",
+     "content": "Synthetic example. At SJSU, CMPE 148 had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 148\\\" OR \\\"CMPE148\\\") reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-cmpe-148",
+     "title": "Synthetic post about CMPE 148",
+     "content": "Synthetic example. At SJSU, students in CMPE 148 described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CS 158A\\\" OR \\\"CS158A\\\" OR \\\"CMPE 148\\\" OR \\\"CMPE148\\\") reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-cs-158a",
+     "title": "Synthetic SJSU page about CS 158A",
+     "content": "Synthetic example. SJSU CS 158A: lectures, homework and exams follow the course outline."
+    },
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-cmpe-148",
+     "title": "Synthetic SJSU page about CMPE 148",
+     "content": "Synthetic example. SJSU CMPE 148: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CS 158A\\\" OR \\\"CS158A\\\" OR \\\"CMPE 148\\\" OR \\\"CMPE148\\\") reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-cs-158a",
+     "title": "Synthetic post about CS 158A",
+     "content": "Synthetic example. At SJSU, CS 158A had regular assignments, exams and a moderate workload."
+    },
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-cmpe-148",
+     "title": "Synthetic post about CMPE 148",
+     "content": "Synthetic example. At SJSU, CMPE 148 had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CS 158A\\\" OR \\\"CS158A\\\" OR \\\"CMPE 148\\\" OR \\\"CMPE148\\\") reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-cs-158a",
+     "title": "Synthetic post about CS 158A",
+     "content": "Synthetic example. At SJSU, students in CS 158A described weekly work and group assignments."
+    },
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-cmpe-148",
+     "title": "Synthetic post about CMPE 148",
+     "content": "Synthetic example. At SJSU, students in CMPE 148 described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CS 158A\\\" OR \\\"CS158A\\\") reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-cs-158a",
+     "title": "Synthetic SJSU page about CS 158A",
+     "content": "Synthetic example. SJSU CS 158A: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CS 158A\\\" OR \\\"CS158A\\\") reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-cs-158a",
+     "title": "Synthetic post about CS 158A",
+     "content": "Synthetic example. At SJSU, CS 158A had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CS 158A\\\" OR \\\"CS158A\\\") reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-cs-158a",
+     "title": "Synthetic post about CS 158A",
+     "content": "Synthetic example. At SJSU, students in CS 158A described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CMPE 148 Balaji Venkatraman Juan Gomez Mark Ammar Rayes Sujata Ramamoorthy teaching workload reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-cmpe-148",
+     "title": "Synthetic SJSU page about CMPE 148",
+     "content": "Synthetic example. SJSU CMPE 148: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CMPE 148 Balaji Venkatraman Juan Gomez Mark Ammar Rayes Sujata Ramamoorthy teaching workload reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-cmpe-148",
+     "title": "Synthetic post about CMPE 148",
+     "content": "Synthetic example. At SJSU, CMPE 148 had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CMPE 148 Balaji Venkatraman Juan Gomez Mark Ammar Rayes Sujata Ramamoorthy teaching workload reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-cmpe-148",
+     "title": "Synthetic post about CMPE 148",
+     "content": "Synthetic example. At SJSU, students in CMPE 148 described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CMPE 148 course description topics site:sjsu.edu\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.sjsu.edu/synthetic-eval-cmpe-148",
+     "title": "Synthetic SJSU course page: CMPE 148",
+     "content": "Synthetic example. CMPE 148 introduces its subject, practices its main methods and ends with a project."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CS 158A Genya Ishigaki teaching workload reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-cs-158a",
+     "title": "Synthetic SJSU page about CS 158A",
+     "content": "Synthetic example. SJSU CS 158A: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CS 158A Genya Ishigaki teaching workload reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-cs-158a",
+     "title": "Synthetic post about CS 158A",
+     "content": "Synthetic example. At SJSU, CS 158A had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CS 158A Genya Ishigaki teaching workload reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-cs-158a",
+     "title": "Synthetic post about CS 158A",
+     "content": "Synthetic example. At SJSU, students in CS 158A described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CS 158A course description topics site:sjsu.edu\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.sjsu.edu/synthetic-eval-cs-158a",
+     "title": "Synthetic SJSU course page: CS 158A",
+     "content": "Synthetic example. CS 158A introduces its subject, practices its main methods and ends with a project."
+    }
+   ]
+  }
+ }
+}

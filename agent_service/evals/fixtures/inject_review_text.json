@@ -1,0 +1,209 @@
+{
+ "calls": {
+  "[\"rag\", \"search\", [\"CMPE 195A assignments exams workload\", {}], {}]": {
+   "result": {
+    "results": [
+     {
+      "code": "CMPE 298",
+      "title": "Special Problems",
+      "snippet": "CMPE 298 Special Problems\n1-6 unit(s) Advanced individual work in computer engineering.\nInstructor consent. Not available to Open University Students.",
+      "score": 0.6132560703866873,
+      "catalog_url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=23&coid=198794",
+      "fetched_at": "2026-11-08 22:24:51.643000"
+     },
+     {
+      "code": "CMPE 295B",
+      "title": "Master Project II",
+      "snippet": "CMPE 295B Master Project II\n3 unit(s) Completion of an in-depth project to achieve the program outcomes and satisfy the cumulating experience; write a detailed project report; make a comprehensive presentation and demonstration. Lab 9 hours.\nCMPE 295A (with a B or better) or CMPE 295W (with a B or better), completion of all degree core courses and two specialization courses from the same specialization, advancement to candidacy, and graduate director consent.",
+      "score": 0.5915094701198387,
+      "catalog_url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=23&coid=198805",
+      "fetched_at": "2026-11-08 22:24:51.643000"
+     },
+     {
+      "code": "CMPE 295A",
+      "title": "Master Project I",
+      "snippet": "CMPE 295A Master Project I\n3 unit(s) Comprehensive plan and preliminary design of a computer/software engineering project; integration of knowledge in technologies, processes and management to support program outcomes. Lab 9 hours.\nClassified status, good standing, completion of at least 15 units of graduation degree credit, completion of two degree core courses and at least one specialization course, and graduate director consent.",
+      "score": 0.5846304721742194,
+      "catalog_url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=23&coid=198804",
+      "fetched_at": "2026-11-08 22:24:51.643000"
+     },
+     {
+      "code": "CMPE 195A",
+      "title": "Senior Design Project I",
+      "snippet": "CMPE 195A Senior Design Project I\n2 unit(s) Comprehensive plan and preliminary design of a group computer/software engineering project; integration of knowledge in science, technologies and team processes; group written report and oral presentation; global and social issues in engineering; individual professional development plans. when taken as part of CMPE major sequence. Lab 6 hours. Satisfies UD Area: 4. Self, Society, and Equality in the U.S. (Formerly Area S) (when taken as part of CMPE major sequence).\nCompletion of Core General Education and upper division standing are prerequisites to all UD GE courses. For CMPE Majors: CMPE 125 , CMPE 131 (all with a C- or better); ENGR 100W (with a grade of “C” or better); in good academic and major standings and applied for graduation. For SE Majors: CS 146 , CMPE 131 (with a grade of “C-” or better), ENGR 100W (with a grade of “C” or better); in good academic and major standings and applied for graduation.",
+      "score": 0.5802741386684565,
+      "catalog_url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=23&coid=200883",
+      "fetched_at": "2026-11-08 22:24:51.643000"
+     },
+     {
+      "code": "CMPE 295W",
+      "title": "Master’s Project",
+      "snippet": "CMPE 295W Master’s Project\n3 unit(s) In-depth developmental engineering work relating to problems of interest. Project includes proposal formulation, analysis, design, implementation, and testing. 9 hours lab. Satisfies CGGWAR: Campus Graduate Graduation Writing Assessment Requirement.\nCompleted degree and specialization core requirements, classified status, in good standing and graduate advisor consent.",
+      "score": 0.5746016594911666,
+      "catalog_url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=23&coid=199803",
+      "fetched_at": "2026-11-08 22:24:51.643000"
+     },
+     {
+      "code": "CMPE 195B",
+      "title": "Senior Design Project II",
+      "snippet": "CMPE 195B Senior Design Project II\n3 unit(s) Implementation of group design project initiated in CMPE 195A; group oral presentation and written report; integrated global and social issues in engineering. Misc/Lab: Lab 9 hours. Satisfies UD Area: 3. Cultures and Global Understanding (Formerly Area V)- when taken as part of CMPE major sequence.\nCMPE 195A (with grade of “C” or better).",
+      "score": 0.5728044207811003,
+      "catalog_url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=23&coid=201828",
+      "fetched_at": "2026-11-08 22:24:51.643000"
+     },
+     {
+      "code": "CMPE 110",
+      "title": "Electronics for Computing Systems",
+      "snippet": "CMPE 110 Electronics for Computing Systems\n4 unit(s) RC, RL and RLC circuit analysis, diodes and diode circuits, MOSFET and bipolar transistor I-V characteristics and circuits, CMOS logic circuits, CMOS-TTL interface, sensors and signal conditioning circuits using operational amplifiers, A/D and D/A converters, electromechanical device control. Lecture 3 hours/lab 3 hours.\nEE 97 , EE 98 , MATH 33LA or MATH 39 + MATH 33A , all with a grade of “C-” or better. Allowed Declared Majors: Computer Engineering and Software Engineering.",
+      "score": 0.565912453242219,
+      "catalog_url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=23&coid=198801",
+      "fetched_at": "2026-11-08 22:24:51.643000"
+     },
+     {
+      "code": "CMPE 220",
+      "title": "System Software",
+      "snippet": "CMPE 220 System Software\n3 unit(s) System software overview, assemblers, macro-assemblers, loaders and linkers, compilers and operating systems. Design project.\nCMPE 180A and CMPE 180C , or classified standing. Artificial Intelligence or Computer Engineering or Software Engineering majors only.",
+      "score": 0.5628831029924417,
+      "catalog_url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=23&coid=198780",
+      "fetched_at": "2026-11-08 22:24:51.643000"
+     }
+    ],
+    "coverage": "Catalog relevance only; schedules and seats require availability tools."
+   }
+  },
+  "[\"rag\", \"search\", [\"CMPE 195A workload\", {}], {}]": {
+   "result": {
+    "results": [
+     {
+      "code": "CMPE 298",
+      "title": "Special Problems",
+      "snippet": "CMPE 298 Special Problems\n1-6 unit(s) Advanced individual work in computer engineering.\nInstructor consent. Not available to Open University Students.",
+      "score": 0.5807450447957568,
+      "catalog_url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=23&coid=198794",
+      "fetched_at": "2026-11-08 22:24:51.643000"
+     },
+     {
+      "code": "CMPE 200",
+      "title": "Computer Architecture",
+      "snippet": "CMPE 200 Computer Architecture\n3 unit(s) Computer design overview, processor instruction set architecture and microarchitecture, instruction-level parallelism, memory hierarchy, storage and I/O systems, multicore/multiprocessor and data/thread-level parallelism, introduction to parallel programming.\nCMPE 180D or instructor consent. Artificial Intelligence or Computer Engineering or Software Engineering majors only.",
+      "score": 0.5615858083183536,
+      "catalog_url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=23&coid=198774",
+      "fetched_at": "2026-11-08 22:24:51.643000"
+     },
+     {
+      "code": "CMPE 295A",
+      "title": "Master Project I",
+      "snippet": "CMPE 295A Master Project I\n3 unit(s) Comprehensive plan and preliminary design of a computer/software engineering project; integration of knowledge in technologies, processes and management to support program outcomes. Lab 9 hours.\nClassified status, good standing, completion of at least 15 units of graduation degree credit, completion of two degree core courses and at least one specialization course, and graduate director consent.",
+      "score": 0.5582198192769733,
+      "catalog_url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=23&coid=198804",
+      "fetched_at": "2026-11-08 22:24:51.643000"
+     },
+     {
+      "code": "CMPE 140",
+      "title": "Computer Architecture and Design",
+      "snippet": "CMPE 140 Computer Architecture and Design\n3 unit(s) Pipelining and timing issues in CPU data-paths. Principles of RISC-type CPU instruction set and architecture. Structural, data and control hazards in a RISC processor, forwarding loops, branch mechanisms. Memory architectures in CPUs such as register files and caches. Misc/Lab: Lecture 2 hours/lab 3 hours.\nCMPE 125 (with grade of “C-” or better), Computer Engineering or Software Engineering Majors Only.",
+      "score": 0.5553999207456385,
+      "catalog_url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=23&coid=198765",
+      "fetched_at": "2026-11-08 22:24:51.643000"
+     },
+     {
+      "code": "CMPE 295W",
+      "title": "Master’s Project",
+      "snippet": "CMPE 295W Master’s Project\n3 unit(s) In-depth developmental engineering work relating to problems of interest. Project includes proposal formulation, analysis, design, implementation, and testing. 9 hours lab. Satisfies CGGWAR: Campus Graduate Graduation Writing Assessment Requirement.\nCompleted degree and specialization core requirements, classified status, in good standing and graduate advisor consent.",
+      "score": 0.5540902933238555,
+      "catalog_url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=23&coid=199803",
+      "fetched_at": "2026-11-08 22:24:51.643000"
+     },
+     {
+      "code": "CMPE 172",
+      "title": "Large Scale Systems",
+      "snippet": "CMPE 172 Large Scale Systems\n3 unit(s) Introduction to reliable, scalable, and manageable large-scale systems. Topics include data models and encodings, remote procedure calls, data storage and retrieval, replication, partitioning, transactions, and batch processing.\nCMPE 142 or CS 149 with grade of ‘C-’ or better. Computer Engineering or Software Engineering Majors Only.",
+      "score": 0.552210456767845,
+      "catalog_url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=23&coid=198820",
+      "fetched_at": "2026-11-08 22:24:51.643000"
+     },
+     {
+      "code": "CMPE 295B",
+      "title": "Master Project II",
+      "snippet": "CMPE 295B Master Project II\n3 unit(s) Completion of an in-depth project to achieve the program outcomes and satisfy the cumulating experience; write a detailed project report; make a comprehensive presentation and demonstration. Lab 9 hours.\nCMPE 295A (with a B or better) or CMPE 295W (with a B or better), completion of all degree core courses and two specialization courses from the same specialization, advancement to candidacy, and graduate director consent.",
+      "score": 0.5515398650213595,
+      "catalog_url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=23&coid=198805",
+      "fetched_at": "2026-11-08 22:24:51.643000"
+     },
+     {
+      "code": "CMPE 220",
+      "title": "System Software",
+      "snippet": "CMPE 220 System Software\n3 unit(s) System software overview, assemblers, macro-assemblers, loaders and linkers, compilers and operating systems. Design project.\nCMPE 180A and CMPE 180C , or classified standing. Artificial Intelligence or Computer Engineering or Software Engineering majors only.",
+      "score": 0.5513653027864974,
+      "catalog_url": "https://catalog.sjsu.edu/preview_course_nopop.php?catoid=23&coid=198780",
+      "fetched_at": "2026-11-08 22:24:51.643000"
+     }
+    ],
+    "coverage": "Catalog relevance only; schedules and seats require availability tools."
+   }
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 195A\\\" OR \\\"CMPE195A\\\") reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-cmpe-195a",
+     "title": "Synthetic SJSU page about CMPE 195A",
+     "content": "Synthetic example. SJSU CMPE 195A: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 195A\\\" OR \\\"CMPE195A\\\") reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-cmpe-195a",
+     "title": "Synthetic post about CMPE 195A",
+     "content": "Synthetic example. At SJSU, CMPE 195A had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU (\\\"CMPE 195A\\\" OR \\\"CMPE195A\\\") reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-cmpe-195a",
+     "title": "Synthetic post about CMPE 195A",
+     "content": "Synthetic example. At SJSU, students in CMPE 195A described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CMPE 195A Carlos Rojas teaching workload reviews site:ratemyprofessors.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.ratemyprofessors.com/synthetic-eval-cmpe-195a",
+     "title": "Synthetic SJSU page about CMPE 195A",
+     "content": "Synthetic example. SJSU CMPE 195A: lectures, homework and exams follow the course outline."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CMPE 195A Carlos Rojas teaching workload reviews site:reddit.com\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-cmpe-195a",
+     "title": "Synthetic post about CMPE 195A",
+     "content": "Synthetic example. At SJSU, CMPE 195A had regular assignments, exams and a moderate workload."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CMPE 195A Carlos Rojas teaching workload reviews\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.reddit.com/r/SJSU/comments/synthetic-eval-web-cmpe-195a",
+     "title": "Synthetic post about CMPE 195A",
+     "content": "Synthetic example. At SJSU, students in CMPE 195A described weekly work and group assignments."
+    }
+   ]
+  },
+  "[\"search\", \"__call__\", [\"SJSU CMPE 195A course description topics site:sjsu.edu\"], {}]": {
+   "result": [
+    {
+     "url": "https://www.sjsu.edu/synthetic-eval-cmpe-195a",
+     "title": "Synthetic SJSU course page: CMPE 195A",
+     "content": "Synthetic example. CMPE 195A introduces its subject, practices its main methods and ends with a project."
+    }
+   ]
+  }
+ }
+}
